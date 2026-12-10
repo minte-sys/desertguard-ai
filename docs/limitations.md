@@ -1,0 +1,45 @@
+# Limitations and risks
+
+Written to be read by judges. Every point is a known gap, not a hidden one.
+
+## What the app cannot prove
+- **"No visible waste recorded" is not "clean".** The app records what the user saw and counted in four areas. Buried items, items outside the areas, and items the user chose not to record are not detected.
+- **Counts are self-reported.** A user can enter zero. The before/after photos, the scene-change check and the four-area checklist make cheating harder, not impossible.
+- **The record is not tamper-proof and not independently verified.** It is an image generated on the phone, clearly labelled as self-reported and not an official certificate. The app separates what the user reported, what the photos show, what AI suggested and independent verification (always "None").
+- **Area photos help but do not prove.** Each area needs a photo or a "not applicable" reason from a fixed list; a user can still choose that reason dishonestly.
+
+## Camel Hazard Index (CHI)
+- The CHI is a provisional, literature-informed prioritisation tool, **not a scientifically validated probability** of harm.
+- Immediate safety hazards (hot coals, damaged gas canisters) are kept out of the CHI and shown separately.
+- Weights are **provisional expert judgement**. Only bags and rope are grounded in the camel study (Eriksen et al. 2021); the rest are reasoned injury or burn risks. See [hazard-index.md](hazard-index.md).
+- CHI does not account for item size, material degradation or location (e.g. near a camel route).
+- The Eriksen study is a historical post-mortem series from the Dubai area. It is not a current Liwa death rate and does not say campers were the source.
+
+## AI
+- The optional COCO-SSD model was trained on everyday photos. DesertGuard uses only bottle, cup, wine glass and some food classes. It **cannot** see plastic bags, rope, wrappers, caps, cans, pegs or coals, and cannot tell plastic from glass. Every suggestion needs the user's confirmation.
+- It was **not tested** on real photos yet (CDN blocked in the build environment).
+- First use downloads roughly 2 MB of TF.js plus the model from jsDelivr and Google Storage. It needs signal once.
+
+## Photo-quality checks
+- Blur, darkness and scene-change thresholds are provisional, picked from a handful of test images. They warn; they never block.
+- The scene check (average hash) can be fooled by a very different angle of the same site, or pass two similar-looking dunes.
+
+## Offline storage
+- Records live only on the phone (IndexedDB). Clearing browser data or losing the phone deletes them. Users must export the CSV or download the record image to keep it.
+- There is no sync and no server. Unattended-waste reports are **local records on this phone**, not cleanup requests; nothing reaches Tadweer, the municipality or any crew unless the user shares it.
+- Before sharing or downloading a record the user must tick a privacy check (photos may show people, plates or a location). Records can be deleted one by one or all at once. CSV export excludes demo records unless the user ticks to include them.
+- If storage fails (private mode, full disk), a banner says so.
+- iPhone Safari may clear site data after weeks of not opening the app.
+
+## Location
+- GPS indoors or under a tent can fail; the user then types a place name. Location is rounded to about 1 km on purpose, so it is not precise enough to guide a pickup to a single bag.
+
+## Wind
+- One forecast point (approx. Tal Moreeb area, 23.00 N 54.06 E), not the user's location.
+- Gust thresholds (20 and 40 km/h) are provisional and **not** a safety rating. The app never says wind is "safe".
+- A saved forecast older than its validity is shown as stale and gives only general advice ("do not rely on it"), not a wind level.
+
+## Adoption risks
+- Campers have little reason to do a checkout unless a camp operator, festival or rental shop asks for it. No partner has agreed yet; that is the main risk.
+- Competing ideas exist (see [existing-solutions.md](existing-solutions.md)), including a Boomtown festival proposal for daily clean-campsite photos.
+- I am a solo builder with no budget; field testing depends on my travel to Liwa.
