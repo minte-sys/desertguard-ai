@@ -1,0 +1,11 @@
+{
+  "name": "DesertGuard AI · Campsite checkout",
+  "short_name": "DesertGuard",
+  "description": "Guided before/after campsite checkout for Al Dhafra deserts, with a Camel Hazard Index and Campsite Cleanup Record. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6ecd9",
+  "theme_color": "#7a4a1e",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

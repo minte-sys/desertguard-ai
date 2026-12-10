@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DesertGuard AI · Campsite checkout</title>
+<meta name="description" content="Wildlife-focused, evidence-aware checkout for remote desert campsites in Al Dhafra: guided before/after inspection, Camel Hazard Index, Campsite Cleanup Record. Works offline.">
+<meta name="theme-color" content="#7a4a1e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <div>
+      <h1>DesertGuard AI</h1>
+      <p>Campsite checkout for Al Dhafra deserts · prototype</p>
+    </div>
+    <span class="net" id="net" role="status" aria-live="polite">online</span>
+  </div>
+</header>
+
+<main id="main">
+  <div class="banner" id="storageBanner" hidden></div>
+
+  <!-- HOME -->
+  <section id="v-home" aria-labelledby="h-home">
+    <div class="card hero">
+      <h2 id="h-home">Leave the desert as you found it</h2>
+      <p>A guided checkout before you drive away: photo, count, clean four areas, photo again. DesertGuard weights what is left by how harmful it is to camels and wildlife, and gives you a <b>Campsite Cleanup Record</b>.</p>
+      <button class="btn primary" id="btnStart" type="button">Start campsite checkout</button>
+      <button class="btn ghost" id="btnResume" type="button" hidden>Resume unfinished checkout</button>
+      <p class="fine">Takes about 5–10 minutes. Works without signal once this page has loaded once.</p>
+    </div>
+
+    <div class="card wind" id="windCard" aria-live="polite">
+      <h2>Wind and loose rubbish</h2>
+      <div id="windBody"><p class="muted">Loading forecast…</p></div>
+      <button class="btn small ghost" id="btnWind" type="button">Refresh forecast</button>
+    </div>
+
+    <div class="stats" id="stats"></div>
+
+    <div class="card">
+      <h2>Why camels?</h2>
+      <p class="muted">A published post-mortem study (Eriksen et al., <i>Journal of Arid Environments</i>, 2021) found plastic masses, mainly <b>plastic bags and rope</b>, in 300 of more than 30,000 dromedaries examined in the region since 2008. That is historical research from around Dubai, not a current death rate for Liwa, but it is why bags and rope carry the highest weight in the Camel Hazard Index.</p>
+      <p class="fine">The index is a provisional, literature-informed way to decide what to pick up first. It is not a scientifically validated probability of injury or death to any animal. <a href="https://github.com/minte-sys/desertguard-ai/blob/main/docs/hazard-index.md">How the index works</a></p>
+    </div>
+  </section>
+
+  <!-- CHECKOUT -->
+  <section id="v-check" hidden aria-labelledby="h-check">
+    <h2 id="h-check" class="vh">Campsite checkout</h2>
+    <ol class="steps" id="steps" aria-label="Progress">
+      <li data-s="1">Before</li><li data-s="2">Clean 4 areas</li><li data-s="3">After</li><li data-s="4">Record</li>
+    </ol>
+
+    <!-- Step 1 -->
+    <div id="s1" class="step">
+      <div class="card">
+        <h3>1 · Photo before you clean</h3>
+        <p class="muted">Stand where you can see the whole campsite. This photo is required.</p>
+        <label class="photo" id="pBefore">
+          <span class="ph-txt">Tap to take or choose the “before” photo</span>
+          <input type="file" accept="image/*" capture="environment" data-photo="before" aria-label="Before photo">
+        </label>
+        <div class="msg" id="pBeforeMsg" role="status"></div>
+      </div>
+      <div class="card">
+        <div class="ai-note"><b>You enter the counts.</b> Optional: <button type="button" class="linkbtn" id="btnAi">Find objects with AI (beta)</button>. The general-purpose beta model only looks for bottles, cups, wine glasses and some foods. It cannot tell plastic from glass or whether something is litter, and it cannot see bags, rope, wrappers, caps, cans or coals. You confirm every suggestion. The model downloads (about 5 MB) the first time, so it needs signal once; manual counting works offline.
+          <div id="aiOut" role="status"></div></div>
+        <div class="chi" id="chiBefore"></div>
+        <div id="catsBefore" class="cats"></div>
+        <label class="check"><input type="checkbox" id="revBefore"> I looked through every category and counted what I could see.</label>
+      </div>
+      <div class="card">
+        <h3>Location on the record (optional)</h3>
+        <label class="check"><input type="checkbox" id="locConsent"> Add approximate location (rounded to about 1 km)</label>
+        <div id="locBox" hidden>
+          <p class="muted" id="locStatus" role="status">No location yet.</p>
+          <div class="row"><button class="btn small ghost" type="button" id="btnGps">Use GPS</button></div>
+          <label for="locManual" class="lbl">Or type a place name or coordinates</label>
+          <div class="row"><input id="locManual" maxlength="80" placeholder="e.g. Tal Moreeb, east car park"><button class="btn small ghost" type="button" id="btnLocManual">Set</button></div>
+        </div>
+      </div>
+      <div class="block" id="s1Block" role="alert"></div>
+      <button class="btn primary" type="button" id="toS2">Next: clean up</button>
+      <button class="btn ghost" type="button" data-cancel>Cancel checkout</button>
+    </div>
+
+    <!-- Step 2 -->
+    <div id="s2" class="step" hidden>
+      <div class="card">
+        <h3>2 · Clean and check each area</h3>
+        <p class="muted">Pick up everything you can see, then take one quick photo of each area. If an area does not apply, mark it “not applicable” and choose why. Photos are evidence that you looked; they cannot prove every part of the site was checked.</p>
+        <div class="progress"><i id="areaBar"></i></div>
+        <p class="muted" id="areaCount">0 of 4 areas done</p>
+      </div>
+      <div id="areas"></div>
+      <div class="block" id="s2Block" role="alert"></div>
+      <button class="btn primary" type="button" id="toS3">Next: after photo</button>
+      <button class="btn ghost" type="button" id="backS1">Back</button>
+    </div>
+
+    <!-- Step 3 -->
+    <div id="s3" class="step" hidden>
+      <div class="card">
+        <h3>3 · Photo after cleanup</h3>
+        <p class="muted">Same spot, same angle as the first photo. Required.</p>
+        <label class="photo" id="pAfter">
+          <span class="ph-txt">Tap to take or choose the “after” photo</span>
+          <input type="file" accept="image/*" capture="environment" data-photo="after" aria-label="After photo">
+        </label>
+        <div class="msg" id="pAfterMsg" role="status"></div>
+      </div>
+      <div class="card">
+        <h3>What is still on the ground?</h3>
+        <p class="muted">Numbers start from your “before” counts. Lower each one to what is <b>still there</b>. Use “0” only for things you actually removed.</p>
+        <div class="chi" id="chiAfter"></div>
+        <div id="catsAfter" class="cats"></div>
+        <h3>Immediate safety hazards</h3>
+        <p class="fine">These are not part of the hazard index. Any “yes” means the checkout cannot be completed until it is dealt with.</p>
+        <fieldset class="fire">
+          <legend>Fire, hot coals or embers</legend>
+          <label class="check"><input type="radio" name="fire" value="none"> We did not light a fire</label>
+          <label class="check"><input type="radio" name="fire" value="out"> Fire is out, coals cold to the touch and bagged</label>
+          <label class="check"><input type="radio" name="fire" value="burning"> Fire, coals or embers still hot</label>
+        </fieldset>
+        <fieldset class="fire">
+          <legend>Gas canisters</legend>
+          <label class="check"><input type="radio" name="canister" value="none"> No gas canister used</label>
+          <label class="check"><input type="radio" name="canister" value="safe"> All canisters packed, none damaged</label>
+          <label class="check"><input type="radio" name="canister" value="damaged"> A damaged or leaking canister is still at the site</label>
+        </fieldset>
+        <label class="check"><input type="checkbox" id="revAfter"> I looked through every category again and recorded anything still on the ground.</label>
+      </div>
+      <div class="block" id="s3Block" role="alert"></div>
+      <button class="btn primary" type="button" id="toS4">See result</button>
+      <button class="btn ghost" type="button" id="backS2">Back</button>
+    </div>
+
+    <!-- Step 4 -->
+    <div id="s4" class="step" hidden>
+      <div class="card" id="resultCard"></div>
+      <div class="card" id="recordCard">
+        <h3 id="recordTitle">Campsite Cleanup Record</h3>
+        <canvas id="record" width="1000" height="1250" aria-label="Campsite Cleanup Record image"></canvas>
+        <p class="muted" id="recordState" role="status">Preparing record…</p>
+        <label class="check"><input type="checkbox" id="privOk"> I checked the photos: no faces, car number plates or other details that identify people. (Required before saving or sharing.)</label>
+        <button class="btn primary" type="button" id="btnDownload" disabled>Save record image</button>
+        <button class="btn ghost" type="button" id="btnShare" disabled>Share record</button>
+      </div>
+      <button class="btn ghost" type="button" id="btnHome">Done</button>
+    </div>
+  </section>
+
+  <!-- REPORTS -->
+  <section id="v-reports" hidden aria-labelledby="h-rep">
+    <div class="card">
+      <h2 id="h-rep">Report unattended waste</h2>
+      <p><b>Your own rubbish:</b> take it with you to an authorised collection point. Never leave bags in the desert, even tied.</p>
+      <p class="muted">Use this only to note waste you <b>found</b> and could not carry. This is a <b>local record on this phone</b>, not a cleanup request: DesertGuard does not send it to Tadweer, the municipality, a camp operator or any crew, and nobody is dispatched. You can share or export it yourself.</p>
+      <label class="lbl" for="rWhat">What did you find?</label>
+      <select id="rWhat">
+        <option value="bags">Bags of rubbish</option><option value="loose">Loose litter</option><option value="bulky">Bulky items (furniture, tyres)</option><option value="hazard">Hazard (glass, gas canister, fire)</option>
+      </select>
+      <label class="lbl" for="rQty">Approximate amount</label>
+      <select id="rQty"><option>1</option><option>2–3</option><option>4–10</option><option>More than 10</option></select>
+      <label class="lbl" for="rNote">Note (optional, no names)</label>
+      <input id="rNote" maxlength="140" placeholder="e.g. torn bags near the dune crest">
+      <p class="muted" id="rLocStatus" role="status">Location: not set</p>
+      <div class="row"><button class="btn small ghost" type="button" id="rGps">Use GPS</button></div>
+      <label class="lbl" for="rLocManual">Or type a place name or coordinates</label>
+      <div class="row"><input id="rLocManual" maxlength="80" placeholder="e.g. 23.05, 53.81"><button class="btn small ghost" type="button" id="rLocSet">Set</button></div>
+      <div class="block" id="rBlock" role="alert"></div>
+      <button class="btn primary" type="button" id="rSave">Save report on this phone</button>
+    </div>
+    <div class="card">
+      <h2>Reports on this phone</h2>
+      <ul class="list" id="repList"></ul>
+      <button class="btn ghost small" type="button" id="rExport">Export reports (CSV)</button>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="v-history" hidden aria-labelledby="h-hist">
+    <div class="card">
+      <h2 id="h-hist">Checkouts on this phone</h2>
+      <ul class="list" id="histList"></ul>
+      <label class="check"><input type="checkbox" id="hIncDemo"> Include fictional DEMO examples in the export (marked as demo)</label>
+      <button class="btn ghost small" type="button" id="hExport">Export checkouts (CSV)</button>
+      <button class="btn ghost small" type="button" id="hDelAll">Delete all my checkouts and their photos</button>
+    </div>
+    <div class="card">
+      <h2>Demo examples</h2>
+      <p class="muted">Adds two fictional checkouts and one fictional report, clearly marked DEMO. They are left out of totals and exports.</p>
+      <div class="row"><button class="btn small ghost" type="button" id="demoAdd">Add demo examples</button><button class="btn small ghost" type="button" id="demoDel">Remove demo examples</button></div>
+    </div>
+    <div class="card">
+      <h2>Storage</h2>
+      <p class="muted" id="storeInfo"></p>
+    </div>
+  </section>
+
+  <footer class="foot">Prototype, 10 Dec 2026 · data stays on this device · MIT licence · <a href="https://github.com/minte-sys/desertguard-ai/blob/main/docs/PLAN.md">Plan</a> · <a href="https://github.com/minte-sys/desertguard-ai">Source</a></footer>
+</main>
+
+<nav class="tabs" aria-label="Main">
+  <button type="button" data-go="home" id="n-home">Home</button>
+  <button type="button" data-go="check" id="n-check">Checkout</button>
+  <button type="button" data-go="reports" id="n-reports">Report</button>
+  <button type="button" data-go="history" id="n-history">History</button>
+</nav>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="config/hazard-weights.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/store.js"></script>
+<script src="js/detect.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

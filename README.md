@@ -1,0 +1,115 @@
+# DesertGuard
+
+**A wildlife-focused, evidence-aware environmental checkout for remote desert campsites in Al Dhafra.**
+
+Before a group leaves a desert camp, DesertGuard walks them through a short checkout on their phone: a before photo, a photo of each of four areas, an after photo, and an honest count of what is still on the sand. Items are weighted by how dangerous they are to camels and other wildlife (the **Camel Hazard Index**, a provisional prioritisation tool). Hot coals and damaged gas canisters are asked separately as immediate safety hazards. The result is a self-reported **Campsite Cleanup Record** only when no waste is left and no safety hazard remains. It works with no signal.
+
+Tatweer Hackathon Edition 2 · Track 1: Environment · solo builder · Al Dhafra, UAE
+
+- **Try it:** https://minte-sys.github.io/desertguard-ai/ (works on a phone; data stays on the device)
+- **Status (10 Dec 2026):** working prototype; 24 unit tests and 36 browser tests passed when run on 10 Dec. **Not yet tested with real users, real phones, real desert photos, the real AI model or the live forecast.**
+
+---
+
+## 1. Problem
+Campers in the Liwa and Tal Moreeb dunes sometimes leave plastic bags, rope, wrappers, glass, coals and bottle caps behind, or leave bags that wind tears open. Camels and other animals eat or step on them. Cleanup today runs on trust: nobody checks what is actually left on the sand when a group drives away.
+
+## 2. Evidence for the problem
+- **Camel plastic study (historical):** Eriksen, Lusher, Nixon & Wernery (2021), *The plight of camels eating plastic waste*, Journal of Arid Environments 185, 104374 ([doi](https://doi.org/10.1016/j.jaridenv.2020.104374)). In post-mortems of more than 30,000 dromedaries in the Dubai area since 2008, about 300 (≈1%) had plastic masses in the stomach, made mainly of **plastic bags and rope**. This is a historical study, not a current Liwa rate, and it does not say campers were the source.
+- **Scale:** Liwa International Festival at Tal Moreeb runs 11 Dec 2026 to 2 Jan 2027; the previous edition reported 700,000+ visitors in 23 days ([Khaleej Times](https://www.khaleejtimes.com/travel/uae-attractions/abu-dhabi-liwa-international-festival-2026-start-official-app)).
+- **Local evidence still needed:** my own site counts (planned for 15 Dec, see [docs/testing.md](docs/testing.md)).
+
+## 3. Who it is for
+- **Primary:** families and groups camping in Al Dhafra deserts, at the moment they pack up.
+- **Secondary (possible, not agreed):** camp operators and gear-rental shops who want a departure check, volunteer clean-up groups, festival camping organisers.
+- **Who benefits:** camels and wildlife, camel owners, and crews who clean up after the season.
+
+## 4. The solution in one minute
+1. **Before photo** of the campsite and a reviewed count of items by category.
+2. **Check four areas**: tent and seating, cooking and barbecue, perimeter, surrounding ground. Each needs its own photo, or "not applicable" with a reason from a list.
+3. **After photo**, updated counts, and two safety questions: is the fire fully out, and is any gas canister damaged?
+4. **Result**: one of three honest outcomes:
+   - **"No visible waste recorded in the submitted inspection"** (all evidence present, zero items left, no safety hazard) → Campsite Cleanup Record (self-reported, not an official certificate).
+   - **"Waste still recorded: cleanup not finished"** → shows what is left, highest hazard first, with advice.
+   - **"Incomplete inspection: evidence missing"** → lists what is missing.
+
+## 5. Camel Hazard Index (CHI)
+`CHI = Σ (count of items in a category × that category's weight)`. Raw, not capped. The app shows CHI before and after, the absolute drop, the percentage drop ("n/a" when "before" is 0; negative when waste increased), and item counts separately. Example: 165 → 19 CHI and 28 → 4 items is an 88.48% reduction but **not** a success, because 4 items remain. Counts must be whole numbers ≥ 0.
+Weights (provisional): plastic bag 10, rope 10, glass 8, food wrapper 7, foam 6, bottle cap 6, tent peg/wire 6, can or empty gas canister 6, plastic bottle 5, BBQ tray 5, coals 4, food waste 3, cigarette butt 2. Rationale and limitations for each: [docs/hazard-index.md](docs/hazard-index.md).
+
+## 6. What works now (implemented and tested with automated tests)
+- Guided four-step checkout with mandatory before, area and after photos (or listed not-applicable reasons) and load-failure handling.
+- Category review confirmation before moving on.
+- CHI raw, absolute and percentage reduction, item counts.
+- Three-way outcome with reasons and advice; immediate safety hazards shown separately.
+- Result separates **user-reported inspection**, **photo evidence**, **AI assistance** and **independent verification (none)**.
+- Photo-quality warnings (dark, bright, blurry, scene looks different). Advisory only.
+- Campsite Cleanup Record image (photos, CHI, counts, time, rounded location, status), downloadable or shareable only after the photos have loaded **and** a privacy check is ticked.
+- Local history on the phone; delete one record or all; CSV export that excludes demo records unless you ask for them.
+- Unattended-waste notes (a bag that could not be carried out), requiring a location; shareable by WhatsApp. They are **local records on this phone, not cleanup requests**; nothing is sent to any authority.
+- Wind card: forecast speed and gusts, place, time, live or saved; a stale forecast gives only general advice.
+- Works offline after the first visit (tested).
+
+## 7. Status of each part
+| Status | What |
+|---|---|
+| **Implemented and tested** (automated, 10 Dec) | Everything in section 6 |
+| **Implemented, not tested** | Real AI suggestions (model CDN blocked in the build environment); live forecast (API blocked); real phones |
+| **Partial** | Photo-quality checks (provisional thresholds); AI covers only bottles, cups, glasses and some foods |
+| **Needs a partnership** | A camp operator, festival or volunteer group using the record |
+| **Planned** | Real-user tests and the single-photo vs guided comparison (15 Dec); labelled desert photos; Arabic interface |
+
+See [docs/PLAN.md](docs/PLAN.md).
+
+## 8. What is different from existing solutions
+Litter apps count what people pick up; bag-return schemes count bags handed in; AI detectors count objects equally. DesertGuard checks **what is still on the sand at departure**, weights it by **hazard to camels**, enforces **evidence rules**, and works **offline**. Honest overlaps (e.g. a Boomtown festival clean-campsite photo proposal, cleaning-proof apps, UAE cleanup campaigns) are listed with source statuses in [docs/existing-solutions.md](docs/existing-solutions.md). We do not claim global uniqueness.
+
+## 9. AI: what it does and does not do
+- Counting is **manual by default**. An optional "Suggest with AI" button runs COCO-SSD (TensorFlow.js, Apache-2.0) **on the phone**. It can only spot **bottles, cups, wine glasses and some foods**; it cannot tell plastic from glass and cannot see plastic bags, rope, wrappers, caps, cans or coals.
+- The first use needs signal to download the model; after that it can run offline.
+- You confirm every suggestion: each group defaults to "Not litter / ignore", and AI can only add to counts, never lower them.
+- **Accuracy has not been measured yet.** Plan and licences: [docs/ai-plan.md](docs/ai-plan.md).
+
+## 10. Wind and prevention
+Uses the free Open-Meteo forecast (no key) for one point near Tal Moreeb. Shows speed and gusts in km/h, time, and whether it is live or saved. Provisional gust thresholds (20 and 40 km/h) trigger stronger advice to close, tie and weigh down bags. It never says conditions are "safe".
+
+## 11. Privacy and data
+- No account, no name, no server. Everything is stored in the phone's browser (IndexedDB).
+- Location is optional, asked with consent, and rounded to about 1 km. If GPS fails, the user can type a place. The app never invents coordinates.
+- Photos stay on the phone unless the user downloads or shares the record.
+
+## 12. Architecture
+Static HTML, CSS and JavaScript on GitHub Pages; service worker for offline use; IndexedDB storage; pure rule functions in `js/logic.js`; weights in `config/hazard-weights.js`. Diagrams: [docs/architecture.md](docs/architecture.md).
+
+```
+index.html  css/app.css  config/hazard-weights.js
+js/logic.js (rules)  js/store.js (IndexedDB)  js/detect.js (optional AI)  js/app.js (UI)
+sw.js  manifest.webmanifest  tests/  docs/
+```
+
+## 13. Run it locally and deploy
+```
+python3 -m http.server 8000     # then open http://localhost:8000
+```
+Deploy: push to GitHub → Settings → Pages → Branch `main`, folder `/ (root)`. The app must be served over HTTPS (GitHub Pages does this) for the offline mode and location to work.
+
+## 14. Testing
+Run on 10 Dec 2026 (Node 22, headless Chrome 158):
+- `node --test tests/logic.test.js` → 24 passed, 0 failed.
+- `node tests/browser-acceptance.mjs` (starts its own server on port 8765) → 36 passed, 0 failed, 0 not run.
+- Not tested: real AI accuracy, live forecast, real phones, real users. Details: [docs/testing.md](docs/testing.md).
+
+## 15. Limitations
+Self-reported counts, provisional weights, AI untested on real photos, phone-only storage, one forecast point, no independent verification. Full list: [docs/limitations.md](docs/limitations.md).
+
+## 16. Roadmap
+Phase 1 (10 Dec) done · Phase 2 (15 Dec) real users and photo accuracy · Phase 3 (19 Dec) final MVP. See [docs/PLAN.md](docs/PLAN.md). Sustainability: [docs/sustainability.md](docs/sustainability.md).
+
+## 17. AI tools used in building this
+- **Claude (Anthropic)** helped write and test code and documentation, at my direction. I reviewed and committed every change myself.
+- **ChatGPT** helped draft the Check-in 1 problem statements.
+- **COCO-SSD / TensorFlow.js** is the optional in-app model.
+All research claims were checked against the linked sources; anything not verified is marked as such.
+
+## 18. Licence and credits
+MIT licence (see [LICENSE](LICENSE)). TensorFlow.js and COCO-SSD: Apache-2.0. Forecast data: Open-Meteo (CC BY 4.0). Camel study: Eriksen et al. 2021.
