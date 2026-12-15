@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1 — 15 Dec 2026 (safety fix)
+### Fixed
+- **Damaged or leaking gas canister advice** no longer suggests taking it away in a vehicle. It now says: do not touch, move or transport it; never puncture or burn it; move everyone away, upwind, away from flames, cigarettes and engines; if a leak is suspected, call Civil Defence on 997 from a safe distance. The same rule is in the "can" advice and in Raml's tips. Config version 0.3.1 (weights unchanged). Service worker cache `desertguard-v6` so phones fetch the fix.
+- New unit test checks the advice never mentions transporting the canister.
+
 ## 0.5.0 — 15 Dec 2026 (interaction pass)
 No rule, weight or validation changed (`js/logic.js` untouched).
 ### Added
