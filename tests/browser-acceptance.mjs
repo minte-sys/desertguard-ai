@@ -32,6 +32,15 @@ async function startFresh() { await click('#n-home'); await click('#btnStart'); 
 try {
   await b.goto(URL);
   await R.t('App loads with no console errors', async () => { assert(await $('h1') === 'DesertGuard AI', 'title'); assert(b.errors.length === 0, b.errors.join(' | ')); });
+  await R.t('BRIEFING: first visit shows a 3-step mission briefing that can be finished and is not shown again', async () => {
+    assert(await b.evaluate(`return document.getElementById('intro').open`), 'briefing not open on first visit');
+    const titles = [];
+    for (let i = 0; i < 3; i++) { titles.push(await $('#introTitle')); await click('#introNext'); }
+    assert(!(await b.evaluate(`return document.getElementById('intro').open`)), 'still open after 3 steps');
+    await b.reload(); await b.sleep(500);
+    assert(!(await b.evaluate(`return document.getElementById('intro').open`)), 'shown again after reload');
+    return titles.join(' / ');
+  });
   await R.t('Forecast unavailable is stated clearly (network to Open-Meteo blocked in test env)', async () => {
     await b.sleep(1500); const t = await $('#windBody');
     assert(/unavailable|Saved|Live/.test(t), t); return t.slice(0, 80);
@@ -253,6 +262,148 @@ try {
   await R.t('AI text matches the model: classes listed, plastic/glass and litter limits stated', async () => {
     const t = await $('.ai-note');
     assert(/bottles, cups, wine glasses and some foods/.test(t) && /cannot tell plastic from glass/.test(t) && /confirm every suggestion/.test(t) && /needs signal once/.test(t), t);
+  });
+  // ---------------- v0.4 redesign: mission map, Raml, Legacy Card ----------------
+  const mkClass = id => b.evaluate(`return document.querySelector('[data-mk="${id}"]').className`);
+  await click('#n-home'); await b.evaluate(`localStorage.removeItem('dg.raml')`);
+  await startFresh(); await photo('before', 'before.jpg'); await click('#revBefore'); await click('#toS2');
+  await R.t('MISSION: markers start "not done"; the first stop is marked as the next stop', async () => {
+    const c = await Promise.all(['tent', 'cooking', 'ground', 'perimeter'].map(mkClass));
+    assert(/current/.test(c[0]) && c.every(x => !/done/.test(x)), c.join(' | '));
+    assert(/0 of 4/.test(await $('#areaCount')), await $('#areaCount'));
+  });
+  await R.t('MISSION: a marker opens the real task for that area (photo input, "not applicable" with reason)', async () => {
+    await click('[data-mk="cooking"]');
+    const open = await b.evaluate(`const p=document.querySelector('[data-area-card="cooking"]'); return [!p.hidden, !!p.querySelector('input[type=file][data-area="cooking"]'), !!p.querySelector('[data-areana="cooking"]'), document.getElementById('mapCard').hidden, p.textContent]`);
+    assert(open[0] && open[1] && open[2] && open[3], JSON.stringify(open.slice(0, 4)));
+    assert(/Fire Guardian/.test(open[4]) && /Cooking and barbecue area/.test(open[4]), 'wrong panel');
+  });
+  await R.t('MISSION: "Stop complete" without evidence does NOT complete the stop', async () => {
+    await click('[data-areadone="cooking"]');
+    assert(await b.evaluate('return window.__dg.activeArea') === 'cooking', 'panel closed without evidence');
+    assert(/Add a photo of this area/.test(await $('#ad-cooking')), await $('#ad-cooking'));
+    await click('[data-areaback]'); assert(!/done/.test(await mkClass('cooking')), 'marker marked done');
+  });
+  await R.t('MISSION: "not applicable" without a reason does not complete the stop', async () => {
+    await click('[data-mk="cooking"]'); await b.evaluate(`document.querySelector('[data-areana="cooking"]').click()`); await b.sleep(150);
+    await click('[data-areadone="cooking"]'); assert(await b.evaluate('return window.__dg.activeArea') === 'cooking', 'closed with n/a but no reason');
+    await b.evaluate(`document.querySelector('[data-areana="cooking"]').click()`); await b.sleep(150); await click('[data-areaback]');
+  });
+  await R.t('MISSION: tapping every marker cannot unlock the final sweep', async () => {
+    for (const id of ['tent', 'cooking', 'ground', 'perimeter']) { await click(`[data-mk="${id}"]`); await click(`[data-areadone="${id}"]`); await click('[data-areaback]'); }
+    await click('#toS3'); assert(!(await visible('s3')), 'reached final sweep with no area evidence');
+    assert(/Tent and seating area/.test(await $('#s2Block')), await $('#s2Block'));
+  });
+  await R.t('MISSION: a photo completes the stop, the marker turns "done" and progress updates', async () => {
+    await click('[data-mk="tent"]'); await areaPhoto('tent'); await click('[data-areadone="tent"]');
+    assert(await b.evaluate('return window.__dg.activeArea') === null, 'panel still open');
+    const c = await mkClass('tent'), lbl = await b.evaluate(`return document.querySelector('[data-mk="tent"]').getAttribute('aria-label')`);
+    assert(/done/.test(c) && /Done, photo added/.test(lbl), c + ' / ' + lbl);
+    assert(/current/.test(await mkClass('cooking')), 'next stop not highlighted');
+    assert(/1 of 4/.test(await $('#areaCount')), await $('#areaCount'));
+  });
+  await R.t('RAML: guidance names the next missing stop from the real state', async () => {
+    const t = await $('#ramlText'); assert(/3 of 4 areas left/.test(t) && /Fire Guardian/.test(t), t);
+  });
+  await R.t('RAML: reacts to a recorded plastic bag', async () => {
+    await click('#backS1'); await b.evaluate(`document.querySelector('[data-bump="before:bag:1"]').click()`); await b.sleep(100);
+    const t = await $('#ramlText'); assert(/Plastic bags can harm desert wildlife/.test(t), t);
+  });
+  await R.t('RAML: hot coals show a safety warning, even when Raml is minimised', async () => {
+    await click('#ramlMin'); assert(await b.evaluate(`return document.getElementById('raml').classList.contains('min')`), 'not minimised');
+    await click('#toS2'); for (const id of ['cooking', 'ground']) await areaPhoto(id); await naArea('perimeter'); await click('#toS3');
+    await b.evaluate(`document.querySelector('input[name=fire][value=burning]').click()`); await b.sleep(150);
+    const st = await b.evaluate(`const r=document.getElementById('raml'); return [r.dataset.mood, r.classList.contains('min'), r.hidden, document.getElementById('ramlText').textContent]`);
+    assert(st[0] === 'alert' && !st[1] && !st[2] && /Never bury hot coals/.test(st[3]), JSON.stringify(st));
+  });
+  await R.t('RAML: minimised state is remembered after reload; can be turned off in Journey', async () => {
+    await b.evaluate(`document.querySelector('input[name=fire][value=out]').click()`); await b.sleep(400);
+    await b.reload(); await b.sleep(600);
+    assert(await b.evaluate(`return document.getElementById('raml').classList.contains('min')`), 'minimised state lost');
+    await click('#n-history'); await click('#ramlOn'); assert(await b.evaluate(`return document.getElementById('raml').hidden`), 'still shown when off');
+    await click('#n-home'); assert(await b.evaluate(`return document.getElementById('raml').hidden`), 'shown on home when off');
+    await click('#n-history'); await click('#ramlOn'); assert(!(await b.evaluate(`return document.getElementById('raml').hidden`)), 'not back on');
+    await b.evaluate(`localStorage.removeItem('dg.raml')`);
+  });
+  await R.t('LEGACY: waste still recorded => no Legacy Card, only the summary', async () => {
+    await click('#n-home'); await click('#btnResume'); await click('#toS2'); await click('#toS3');
+    await photo('after', 'after.jpg'); await b.evaluate(`${safetyNone} document.getElementById('revAfter').click();`);
+    await click('#toS4'); await waitFor('window.__dg.recordReady');
+    const v = await b.evaluate('return window.__dg.viewing');
+    assert(v.status === 'waste_remains', v.status); assert(await b.evaluate(`return document.getElementById('legacyCard').hidden`), 'legacy card shown');
+  });
+  await R.t('LEGACY: complete inspection => Legacy Card with facts identical to the record; scene matches counts', async () => {
+    await startFresh(); await photo('before', 'before.jpg');
+    await b.evaluate(`for (const id of ['bag','bag','rope','butt']) document.querySelector('[data-bump="before:'+id+':1"]').click();`);
+    await click('#revBefore'); await click('#toS2'); await tickAll(); await click('#toS3'); await photo('after', 'after.jpg');
+    await b.evaluate(`document.querySelector('[data-zero="bag"]').click();`); await b.sleep(200);
+    const gone = await b.evaluate(`return [document.querySelectorAll('#scene .lit').length, document.querySelectorAll('#scene .lit.gone').length]`);
+    assert(gone[0] === 4 && gone[1] === 2, 'scene ' + JSON.stringify(gone));
+    await b.evaluate(`document.querySelector('[data-zero="rope"]').click(); document.querySelector('[data-zero="butt"]').click(); ${safetyNone} document.getElementById('revAfter').click();`);
+    await click('#toS4'); await waitFor('window.__dg.recordReady && window.__dg.legacyReady');
+    const v = await b.evaluate('return window.__dg.viewing'), facts = await $('#legacyFacts');
+    assert(v.status === 'complete', v.status);
+    assert(!(await b.evaluate(`return document.getElementById('legacyCard').hidden`)), 'legacy hidden');
+    assert(facts.includes(v.id) && facts.includes(`${v.itemsBefore} → 0`) && facts.includes(`${v.chiBefore} → 0`) && /4 of 4 inspected \(3 photographed, 1 not applicable\)/.test(facts), facts);
+    assert(v.chiBefore === 32, 'chi ' + v.chiBefore); // 2 bags x10 + 1 rope x10 + 1 butt x2
+    const px = await b.evaluate(`const g=document.getElementById('legacy').getContext('2d'); return [Array.from(g.getImageData(290,740,1,1).data), Array.from(g.getImageData(780,740,1,1).data)]`);
+    assert(px.every(p => !(p[0] === 0x33 && p[1] === 0x50 && p[2] === 0x3F)), 'photo areas empty on the card');
+    return `Legacy Card for ${v.id}: ${v.itemsBefore} → 0 items, CHI ${v.chiBefore} → 0`;
+  });
+  await R.t('LEGACY: saving needs the privacy check and produces a PNG download', async () => {
+    assert(await b.evaluate(`return document.getElementById('btnLegacyDl').disabled`), 'enabled before privacy check');
+    await click('#privOk'); assert(!(await b.evaluate(`return document.getElementById('btnLegacyDl').disabled`)), 'still disabled');
+    const r = await b.evaluate(`let got=null; const o=URL.createObjectURL; URL.createObjectURL=x=>{got=x; return 'data:,';};
+      const oc=HTMLAnchorElement.prototype.click; let name=''; HTMLAnchorElement.prototype.click=function(){ name=this.download; };
+      document.getElementById('btnLegacyDl').click(); await new Promise(r=>setTimeout(r,800)); URL.createObjectURL=o; HTMLAnchorElement.prototype.click=oc;
+      return [got && got.type, got && got.size, name, !!window.__dg.viewing.exportedAt]`);
+    assert(r[0] === 'image/png' && r[1] > 10000 && /^desertguard-legacy-DG-/.test(r[2]) && r[3], JSON.stringify(r));
+    return `${Math.round(r[1] / 1024)} KB PNG`;
+  });
+  await R.t('LEGACY: an already-clean camp (nothing recorded before) also earns the card', async () => {
+    await startFresh(); await photo('before', 'before.jpg'); await click('#revBefore'); await click('#toS2'); await tickAll(); await click('#toS3'); await photo('after', 'after.jpg');
+    await b.evaluate(`${safetyNone} document.getElementById('revAfter').click();`); await click('#toS4'); await waitFor('window.__dg.legacyReady');
+    assert(/found it clean, left it clean/.test(await $('#legacyTitle')), await $('#legacyTitle'));
+    assert(/clean/.test(await $('#ramlText')), await $('#ramlText'));
+  });
+  await R.t('BADGES: earned only from finished missions; "Clean camp keeper" after the clean-camp mission', async () => {
+    await click('#btnHome'); await b.sleep(400);
+    const on = await b.evaluate(`return [...document.querySelectorAll('#badges .bdg.on b')].map(x=>x.textContent)`);
+    assert(on.includes('First footprints') && on.includes('Clean camp keeper') && on.includes('Desert Guardian ×3'), on.join());
+    assert(!on.includes('Fire Guardian'), 'fire badge without a fire put out');
+    return on.join(', ');
+  });
+  await R.t('BRIEFING: can be replayed from the Journey screen and skipped', async () => {
+    await click('#n-history'); await click('[data-intro="replay"]');
+    assert(await b.evaluate(`return document.getElementById('intro').open`), 'not reopened');
+    await click('[data-intro="skip"]'); assert(!(await b.evaluate(`return document.getElementById('intro').open`)), 'skip did not close');
+  });
+  await R.t('MAP: Raml waits at basecamp, then walks to the stop just completed', async () => {
+    await startFresh(); await photo('before', 'before.jpg'); await click('#revBefore'); await click('#toS2');
+    const start = await b.evaluate(`return document.querySelector('#missionMap .walker').getAttribute('transform')`);
+    await click('[data-mk="tent"]'); await areaPhoto('tent'); await click('[data-areadone="tent"]');
+    const walk = await b.evaluate(`return !!document.querySelector('#missionMap .walker animateMotion')`);
+    assert(start === 'translate(180 418)' && walk, JSON.stringify([start, walk]));
+  });
+  await R.t('SCENE: tapping an item in the final-sweep scene lowers that count by exactly 1', async () => {
+    await click('#s2 #backS1'); await b.evaluate(`document.querySelector('[data-bump="before:bag:1"]').click(); document.querySelector('[data-bump="before:bag:1"]').click();`);
+    await click('#toS2'); for (const id of ['cooking', 'perimeter']) await areaPhoto(id); await naArea('ground'); await click('#toS3');
+    const before = await b.evaluate('return window.__dg.cur.after.bag');
+    await b.evaluate(`document.querySelector('#scene [data-collect="bag"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))`); await b.sleep(150);
+    const after = await b.evaluate('return [window.__dg.cur.after.bag, document.getElementById("after_bag").textContent, document.querySelectorAll("#scene .lit.gone").length]');
+    await click('#s3 #backS2'); await click('#s2 #backS1'); await click('#s1 [data-cancel]');
+    assert(before === 2 && after[0] === 1 && after[1] === '1' && after[2] === 1, JSON.stringify([before, after]));
+  });
+  await R.t('Fonts are self-hosted and load from this site (no font CDN)', async () => {
+    await click('#btnHome');
+    const r = await b.evaluate(`await document.fonts.ready; return [document.fonts.check('700 20px Outfit'), document.fonts.check('16px Inter'), performance.getEntriesByType('resource').filter(e=>/font|woff/.test(e.name)).map(e=>new URL(e.name).host)]`);
+    assert(r[0] && r[1], 'fonts not loaded'); assert(r[2].every(h => h === '127.0.0.1:' + PORT), r[2].join());
+  });
+  await R.t('Offline: mission map, Raml and Legacy Card art need no network', async () => {
+    await b.offline(true); await b.reload(); await startFresh(); await photo('before', 'before.jpg'); await click('#revBefore'); await click('#toS2');
+    const n = await b.evaluate(`return [document.querySelectorAll('.mk').length, !!document.querySelector('#missionMap svg'), !!document.querySelector('#ramlArt svg')]`);
+    await click('#s2 #backS1'); await click('#s1 [data-cancel]'); await b.offline(false);
+    assert(n[0] === 4 && n[1] && n[2], JSON.stringify(n));
   });
   await R.t('No uncaught JavaScript errors during the whole run', async () => { assert(b.errors.length === 0, b.errors.join(' | ')); });
 } finally {

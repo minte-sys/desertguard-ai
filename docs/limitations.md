@@ -43,3 +43,12 @@ Written to be read by judges. Every point is a known gap, not a hidden one.
 - Campers have little reason to do a checkout unless a camp operator, festival or rental shop asks for it. No partner has agreed yet; that is the main risk.
 - Competing ideas exist (see [existing-solutions.md](existing-solutions.md)), including a Boomtown festival proposal for daily clean-campsite photos.
 - I am a solo builder with no budget; field testing depends on my travel to Liwa.
+
+## Added with the v0.4 redesign (13 Dec 2026)
+- **The mission map is an illustration**, the same for every camp. It is not a GPS map, does not know your site's layout and cannot prove that each area was walked; it only guides the four existing area checks.
+- **Raml is rule-based**, not AI. He can only react to what was recorded (counts, areas, safety answers, a saved forecast). He does not see the photos.
+- **The camp scene in the final sweep** draws one marker per recorded item (up to 24). It illustrates your counts; it is not a measurement of the site or of ecosystem recovery.
+- **The drifting bag in the wind card** is a looping illustration, not a litter-dispersion simulation.
+- **The Desert Legacy Card** is self-reported and not an official certificate. It is given for any complete inspection, including an already-clean camp; it does not reward the amount of waste.
+- **Not yet checked:** real phones (especially iOS Safari and its share sheet), bright-sunlight readability, screen readers, the full WCAG 2.2 AA checklist. Contrast ratios were calculated; layout and touch sizes were checked automatically in Chrome only.
+- The service worker cache name changed (`desertguard-v4`): phones that opened the old version need one visit with signal to update.

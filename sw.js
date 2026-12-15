@@ -3,10 +3,12 @@
  * Strategy: cache-first for app files, refreshed in the background when online.
  * AI model files (CDN) are cached after first use. Weather is never cached here; the app saves the last forecast itself.
  */
-const CACHE = 'desertguard-v3';
+const CACHE = 'desertguard-v5';
 const MODEL_CACHE = 'desertguard-model'; // AI scripts and weights, cached after first use
 const MODEL_HOSTS = ['cdn.jsdelivr.net', 'storage.googleapis.com', 'tfhub.dev', 'www.kaggle.com'];
 const SHELL = ['./', './index.html', './css/app.css', './config/hazard-weights.js', './js/logic.js', './js/store.js', './js/detect.js', './js/app.js',
+               './js/art.js', './js/raml.js', './js/legacy.js',
+               './fonts/outfit-latin-var.woff2', './fonts/inter-latin-var.woff2', './fonts/noto-sans-arabic-400.woff2',
                './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

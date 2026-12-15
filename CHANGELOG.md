@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.5.0 — 15 Dec 2026 (interaction pass)
+No rule, weight or validation changed (`js/logic.js` untouched).
+### Added
+- **Mission briefing**: a 3-step introduction with Raml on first visit (skippable, Esc closes, replay from the Journey screen).
+- **Raml comes alive**: he blinks and swishes his tail, and on the mission map he walks the trail to the stop you just completed (SVG animation; static when reduced motion is on).
+- **Tap-to-collect scene** in the final sweep: tap an item once it is in your bag; it does exactly what that category's − button does.
+- **Guardian badges** on the home screen: First footprints, Clean camp keeper, Fire Guardian, Four-stop explorer, Desert Guardian ×3. Earned only by how missions were finished, never by how much waste was found; demo records never count (`DGLegacy.badges`, unit-tested).
+- **Completion celebration**: a short sand burst on the Legacy Card and a light vibration on phones that support it (only after a user tap; off with reduced motion). Light vibration when a mission stop is completed.
+- Hero: drifting sand and a slowly breathing sun.
+- Tests: 1 new unit test (badges), 5 new browser tests (briefing, replay, Raml walking, tap-to-collect, badges).
+### Changed
+- Service worker cache `desertguard-v5`.
+
+## 0.4.0 — 13 Dec 2026 (UI/UX redesign: the Desert Guardian mission)
+No rule, weight or validation changed. `js/logic.js` is untouched; every new screen reads its state from it.
+### Added
+- **Design system** (docs/design-system.md): sand, golden dune, terracotta, wildlife green and charcoal; Outfit, Inter and Noto Sans Arabic, **self-hosted** (SIL OFL) and cached offline; contour-line texture; one sadu-weave band; original line icons for navigation and all 13 waste categories.
+- **Homepage**: illustrated Liwa dune landscape, "Leave only footprints.", "Begin your desert mission", wind card with a short drifting-bag illustration, and "Your desert journey" built from saved inspections (one footprint per mission, coloured by its real outcome; demo records excluded).
+- **Bottom navigation**: Home · Mission · Report · Journey (same screens as before).
+- **Desert Guardian Mission map** (step 2): an illustrated campsite with four stops: Camp Explorer (tent and seating), Fire Guardian (cooking and barbecue), Wildlife Protector (surrounding ground), Dune Explorer (perimeter). Each marker opens that area's real task (photo, or "not applicable" with a reason, plus what to look for from your survey). A stop turns "done" only when `DG.areaState` says so; the final sweep stays locked by the same rule as before.
+- **Raml**, an original camel companion (SVG). Rule-based tips in `js/raml.js` from the real state: recorded categories (bag, rope, glass…), the next missing stop, fresh strong-wind forecasts, hot coals and damaged canisters (a serious warning that re-opens even when minimised), and the result. Can be minimised or turned off (Journey screen). No AI model, no network.
+- **Camel Hazard Index component**: stacked contribution bar in the survey, before/now bars in the final sweep, before/after bars with change, % reduction, items and high-priority items left on the result, always with the "provisional prioritisation index, not a prediction of harm" note. Values remain raw and uncapped.
+- **Counting**: icon tiles, larger (46 px) buttons, short hazard notes on the three highest-weight categories, "AI-confirmed" tag where a confirmed AI suggestion raised a count.
+- **Final sweep**: your before photo shown as a framing reference for a comparable after photo; a small camp scene illustrating the recorded items (labelled as an illustration, not a measurement).
+- **Desert Legacy Card**: a 1080×1350 PNG achievement card for complete inspections only (date, reference, areas, item and CHI change, before/after photos, outcome, self-reported limits), with Raml and the dunes, a short reveal animation, save and share. Already-clean camps get it too ("Found it clean. Left it clean."). The technical Campsite Cleanup Record stays below it.
+- Tests: `tests/raml.test.js` (11 unit tests for Raml and the Legacy Card data), 16 new browser tests (mission map, Raml, Legacy Card, fonts, offline art) and `tests/screenshots.mjs` (overflow at 320/375/390/768/1280 px, touch targets, screenshots).
+### Changed
+- Area order follows the mission trail: tent, cooking, surrounding ground, perimeter (config `areas`, with `mission` names and `lookFor` hints).
+- The privacy check sits above both images and gates both the Legacy Card and the technical record.
+- Service worker cache `desertguard-v4` adds fonts and the three new scripts.
+
 ## 0.3.0 — 10 Dec 2026 (engineering audit fixes)
 ### Changed
 - Each of the four areas needs its own photo, or "not applicable" with a reason from a list (ticking is no longer enough).

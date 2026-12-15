@@ -7,7 +7,8 @@ Before a group leaves a desert camp, DesertGuard walks them through a short chec
 Tatweer Hackathon Edition 2 · Track 1: Environment · solo builder · Al Dhafra, UAE
 
 - **Try it:** https://minte-sys.github.io/desertguard-ai/ (works on a phone; data stays on the device)
-- **Status (10 Dec 2026):** working prototype; 24 unit tests and 36 browser tests passed when run on 10 Dec. **Not yet tested with real users, real phones, real desert photos, the real AI model or the live forecast.**
+- **Status (15 Dec 2026, v0.5):** working prototype; 36 unit tests, 57 browser tests and 7 layout checks passed when run on 15 Dec. **Not yet tested with real users, real phones, real desert photos, the real AI model or the live forecast.**
+- **Design:** "Leave only footprints." A family walks a four-stop *Desert Guardian mission* around their camp with **Raml**, an original camel companion, and finishes with a **Desert Legacy Card**. Design system: [docs/design-system.md](docs/design-system.md). Screenshots: [docs/screenshots/](docs/screenshots/).
 
 ---
 
@@ -82,21 +83,26 @@ Uses the free Open-Meteo forecast (no key) for one point near Tal Moreeb. Shows 
 Static HTML, CSS and JavaScript on GitHub Pages; service worker for offline use; IndexedDB storage; pure rule functions in `js/logic.js`; weights in `config/hazard-weights.js`. Diagrams: [docs/architecture.md](docs/architecture.md).
 
 ```
-index.html  css/app.css  config/hazard-weights.js
+index.html  css/app.css  config/hazard-weights.js  fonts/ (self-hosted, OFL)
 js/logic.js (rules)  js/store.js (IndexedDB)  js/detect.js (optional AI)  js/app.js (UI)
+js/art.js (original SVG: Raml, logo, landscape, mission map, icons)
+js/raml.js (Raml's rule-based tips, pure)  js/legacy.js (Desert Legacy Card data + drawing)
 sw.js  manifest.webmanifest  tests/  docs/
 ```
+UI rule: no screen decides an outcome. Mission markers, Raml and the Legacy Card all read `DG.areaState`, `DG.evaluate`, `DG.chi` and `DG.reduction`; nothing is calculated twice.
 
 ## 13. Run it locally and deploy
 ```
 python3 -m http.server 8000     # then open http://localhost:8000
 ```
-Deploy: push to GitHub → Settings → Pages → Branch `main`, folder `/ (root)`. The app must be served over HTTPS (GitHub Pages does this) for the offline mode and location to work.
+Deploy: push to GitHub → Settings → Pages → Branch `main`, folder `/ (root)`. Keep the `.nojekyll` file and the `fonts/` folder. After an update, phones that already have the app pick up the new version on their next visit with signal (the service worker cache name changes to `desertguard-v5`); reload once if an old screen still shows. The app must be served over HTTPS (GitHub Pages does this) for the offline mode and location to work.
 
 ## 14. Testing
-Run on 10 Dec 2026 (Node 22, headless Chrome 158):
+Run on 15 Dec 2026 (Node 22, headless Chrome 158):
 - `node --test tests/logic.test.js` → 24 passed, 0 failed.
-- `node tests/browser-acceptance.mjs` (starts its own server on port 8765) → 36 passed, 0 failed, 0 not run.
+- `node --test tests/raml.test.js` → 12 passed, 0 failed.
+- `node tests/browser-acceptance.mjs` (starts its own server on port 8765) → 57 passed, 0 failed, 0 not run.
+- `node tests/screenshots.mjs` (port 8766) → 7 passed (no overflow at 320/375/390/768/1280 px, touch targets ≥ 44 px, no JS errors) and writes `docs/screenshots/`.
 - Not tested: real AI accuracy, live forecast, real phones, real users. Details: [docs/testing.md](docs/testing.md).
 
 ## 15. Limitations

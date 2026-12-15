@@ -77,10 +77,14 @@ const HAZARD_CONFIG = {
   // Each area needs a photo, or "not applicable" with one of these reasons.
   areaNaReasons: ['Not used at this camp', 'Could not photograph safely (dark, wind, people in view)', 'Same view as another area photo'],
   areas: [
-    { id: 'tent',      en: 'Tent and seating area',   hint: 'Under mats, around chairs and tent pegs.' },
-    { id: 'cooking',   en: 'Cooking and barbecue area', hint: 'Coals, foil, trays, caps and food scraps.' },
-    { id: 'perimeter', en: 'Campsite perimeter',      hint: 'Walk the edge where wind pushes light rubbish.' },
-    { id: 'ground',    en: 'Surrounding ground',      hint: 'Dune slopes and car tracks within sight of the camp.' }
+    { id: 'tent',      en: 'Tent and seating area',   mission: 'Camp Explorer',      hint: 'Under mats, around chairs and tent pegs.',
+      lookFor: ['bag', 'wrap', 'cap', 'butt', 'peg', 'rope', 'bottle'] },
+    { id: 'cooking',   en: 'Cooking and barbecue area', mission: 'Fire Guardian',    hint: 'Coals, foil, trays, caps and food scraps.',
+      lookFor: ['coal', 'tray', 'food', 'cap', 'can', 'glass', 'foam'] },
+    { id: 'ground',    en: 'Surrounding ground',      mission: 'Wildlife Protector', hint: 'Dune slopes and car tracks within sight of the camp.',
+      lookFor: ['bag', 'rope', 'glass', 'bottle', 'can', 'wrap'] },
+    { id: 'perimeter', en: 'Campsite perimeter',      mission: 'Dune Explorer',      hint: 'Walk the edge where wind pushes light rubbish.',
+      lookFor: ['bag', 'wrap', 'foam', 'bottle', 'butt'] }
   ],
   // Provisional wind levels for gusts (km/h). Loosely aligned to the Beaufort scale
   // (Beaufort 6 "strong breeze" starts near 39 km/h). NOT validated for litter movement.

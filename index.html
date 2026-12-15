@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DesertGuard AI · Campsite checkout</title>
+<title>DesertGuard AI · Leave only footprints</title>
 <meta name="description" content="Wildlife-focused, evidence-aware checkout for remote desert campsites in Al Dhafra: guided before/after inspection, Camel Hazard Index, Campsite Cleanup Record. Works offline.">
-<meta name="theme-color" content="#7a4a1e">
+<meta name="theme-color" content="#243D32">
+<link rel="preload" href="fonts/outfit-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/app.css">
@@ -14,9 +16,10 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="top-in">
-    <div>
+    <span id="logoSlot" aria-hidden="true"></span>
+    <div class="brand">
       <h1>DesertGuard AI</h1>
-      <p>Campsite checkout for Al Dhafra deserts · prototype</p>
+      <p>Leave only footprints</p>
     </div>
     <span class="net" id="net" role="status" aria-live="polite">online</span>
   </div>
@@ -27,42 +30,61 @@
 
   <!-- HOME -->
   <section id="v-home" aria-labelledby="h-home">
-    <div class="card hero">
-      <h2 id="h-home">Leave the desert as you found it</h2>
-      <p>A guided checkout before you drive away: photo, count, clean four areas, photo again. DesertGuard weights what is left by how harmful it is to camels and wildlife, and gives you a <b>Campsite Cleanup Record</b>.</p>
-      <button class="btn primary" id="btnStart" type="button">Start campsite checkout</button>
-      <button class="btn ghost" id="btnResume" type="button" hidden>Resume unfinished checkout</button>
-      <p class="fine">Takes about 5–10 minutes. Works without signal once this page has loaded once.</p>
+    <div class="hero">
+      <div id="heroArt"></div>
+      <div class="hero-copy">
+        <span class="eyebrow">A campsite checkout for the dunes of Al Dhafra</span>
+        <h2 id="h-home">Leave only footprints.</h2>
+        <p class="lede">Before you drive away, walk four quick stops around your camp with Raml the camel. Photograph, count, clean, and leave the sand as you found it.</p>
+      </div>
+      <div class="hero-band">
+        <button class="btn primary hero-btn" id="btnStart" type="button">Begin your desert mission</button>
+        <button class="btn ghost" id="btnResume" type="button" hidden>Resume unfinished mission</button>
+        <p class="fine">About 5–10 minutes. Works without signal once this page has loaded once. Data stays on this phone.</p>
+      </div>
     </div>
 
+    <div class="raml-slot" data-slot="home"></div>
+
     <div class="card wind" id="windCard" aria-live="polite">
-      <h2>Wind and loose rubbish</h2>
-      <div id="windBody"><p class="muted">Loading forecast…</p></div>
+      <span class="wind-ic" id="windIc"></span>
+      <div><span class="eyebrow">Wind and loose rubbish</span>
+      <div id="windBody"><p class="muted">Loading forecast…</p></div></div>
       <button class="btn small ghost" id="btnWind" type="button">Refresh forecast</button>
     </div>
 
-    <div class="stats" id="stats"></div>
+    <div class="card" id="journeyCard">
+      <span class="eyebrow">Your desert journey</span>
+      <h2>Footprints on this phone</h2>
+      <div id="journeyTrail"></div>
+      <div class="stats" id="stats"></div>
+      <h3 class="badge-h">Guardian badges</h3>
+      <div class="badges" id="badges"></div>
+      <p class="fine">Counted from inspections saved on this phone. Demo examples are left out. Finished missions count the same whether you found a lot of waste or none.</p>
+    </div>
 
-    <div class="card">
-      <h2>Why camels?</h2>
+    <details class="why">
+      <summary>Why camels?</summary>
       <p class="muted">A published post-mortem study (Eriksen et al., <i>Journal of Arid Environments</i>, 2021) found plastic masses, mainly <b>plastic bags and rope</b>, in 300 of more than 30,000 dromedaries examined in the region since 2008. That is historical research from around Dubai, not a current death rate for Liwa, but it is why bags and rope carry the highest weight in the Camel Hazard Index.</p>
       <p class="fine">The index is a provisional, literature-informed way to decide what to pick up first. It is not a scientifically validated probability of injury or death to any animal. <a href="https://github.com/minte-sys/desertguard-ai/blob/main/docs/hazard-index.md">How the index works</a></p>
-    </div>
+    </details>
   </section>
 
   <!-- CHECKOUT -->
   <section id="v-check" hidden aria-labelledby="h-check">
     <h2 id="h-check" class="vh">Campsite checkout</h2>
-    <ol class="steps" id="steps" aria-label="Progress">
-      <li data-s="1">Before</li><li data-s="2">Clean 4 areas</li><li data-s="3">After</li><li data-s="4">Record</li>
+    <ol class="steps" id="steps" aria-label="Mission progress">
+      <li data-s="1"><span class="dot">1</span>Survey</li><li data-s="2"><span class="dot">2</span>Four stops</li><li data-s="3"><span class="dot">3</span>Final sweep</li><li data-s="4"><span class="dot">4</span>Legacy</li>
     </ol>
+    <div class="raml-slot" data-slot="check"></div>
 
     <!-- Step 1 -->
     <div id="s1" class="step">
       <div class="card">
-        <h3>1 · Photo before you clean</h3>
-        <p class="muted">Stand where you can see the whole campsite. This photo is required.</p>
+        <div class="step-head"><span class="num">1</span><div><span class="eyebrow">Survey the camp</span><h3>Photo before you clean</h3></div></div>
+        <p class="muted">Stand where you can see the whole campsite. <b>Remember this spot</b>: you will take the after photo from here, at the same angle. This photo is required.</p>
         <label class="photo" id="pBefore">
+          <span class="cam-ic" data-icon="camera"></span>
           <span class="ph-txt">Tap to take or choose the “before” photo</span>
           <input type="file" accept="image/*" capture="environment" data-photo="before" aria-label="Before photo">
         </label>
@@ -71,6 +93,8 @@
       <div class="card">
         <div class="ai-note"><b>You enter the counts.</b> Optional: <button type="button" class="linkbtn" id="btnAi">Find objects with AI (beta)</button>. The general-purpose beta model only looks for bottles, cups, wine glasses and some foods. It cannot tell plastic from glass or whether something is litter, and it cannot see bags, rope, wrappers, caps, cans or coals. You confirm every suggestion. The model downloads (about 5 MB) the first time, so it needs signal once; manual counting works offline.
           <div id="aiOut" role="status"></div></div>
+        <h3>Count what you see</h3>
+        <p class="muted">Use + and − for each kind of waste. Red tiles are the highest wildlife hazards.</p>
         <div class="chi" id="chiBefore"></div>
         <div id="catsBefore" class="cats"></div>
         <label class="check"><input type="checkbox" id="revBefore"> I looked through every category and counted what I could see.</label>
@@ -86,30 +110,35 @@
         </div>
       </div>
       <div class="block" id="s1Block" role="alert"></div>
-      <button class="btn primary" type="button" id="toS2">Next: clean up</button>
-      <button class="btn ghost" type="button" data-cancel>Cancel checkout</button>
+      <button class="btn primary" type="button" id="toS2">Next: open the mission map</button>
+      <button class="btn ghost" type="button" data-cancel>Cancel mission</button>
     </div>
 
     <!-- Step 2 -->
     <div id="s2" class="step" hidden>
-      <div class="card">
-        <h3>2 · Clean and check each area</h3>
-        <p class="muted">Pick up everything you can see, then take one quick photo of each area. If an area does not apply, mark it “not applicable” and choose why. Photos are evidence that you looked; they cannot prove every part of the site was checked.</p>
-        <div class="progress"><i id="areaBar"></i></div>
-        <p class="muted" id="areaCount">0 of 4 areas done</p>
+      <div class="card" id="mapCard">
+        <div class="step-head"><span class="num">2</span><div><span class="eyebrow">The Desert Guardian mission</span><h3>Clear four stops around your camp</h3></div></div>
+        <p class="muted">Tap a stop to open its task. Each stop is done only when it has its own photo, or is marked “not applicable” with a reason. The map is a guide, not a GPS map of your site.</p>
+        <div class="mission-progress"><div class="progress"><i id="areaBar"></i></div><b id="areaCount" class="fine">0 of 4 areas done</b></div>
+        <div class="map" id="missionMap"></div>
+        <div class="map-legend"><span><i></i>Not started</span><span><i class="c"></i>Next stop</span><span><i class="d"></i>Done</span></div>
       </div>
       <div id="areas"></div>
       <div class="block" id="s2Block" role="alert"></div>
-      <button class="btn primary" type="button" id="toS3">Next: after photo</button>
-      <button class="btn ghost" type="button" id="backS1">Back</button>
+      <div id="s2Nav">
+        <button class="btn primary" type="button" id="toS3">Next: final sweep</button>
+        <button class="btn ghost" type="button" id="backS1">Back</button>
+      </div>
     </div>
 
     <!-- Step 3 -->
     <div id="s3" class="step" hidden>
       <div class="card">
-        <h3>3 · Photo after cleanup</h3>
-        <p class="muted">Same spot, same angle as the first photo. Required.</p>
+        <div class="step-head"><span class="num">3</span><div><span class="eyebrow">Final sweep</span><h3>Photo after cleanup</h3></div></div>
+        <div class="compare" id="afterRef" hidden><span class="ref" id="afterRefImg" role="img" aria-label="Your before photo, for reference"></span><p>Line up with your <b>before</b> photo: same spot, same angle, same width of view. Comparable photos make the record more convincing.</p></div>
+        <p class="muted">Required.</p>
         <label class="photo" id="pAfter">
+          <span class="cam-ic" data-icon="camera"></span>
           <span class="ph-txt">Tap to take or choose the “after” photo</span>
           <input type="file" accept="image/*" capture="environment" data-photo="after" aria-label="After photo">
         </label>
@@ -119,36 +148,52 @@
         <h3>What is still on the ground?</h3>
         <p class="muted">Numbers start from your “before” counts. Lower each one to what is <b>still there</b>. Use “0” only for things you actually removed.</p>
         <div class="chi" id="chiAfter"></div>
+        <div class="scene" id="scene" aria-hidden="true"></div>
+        <p class="fine"><b>Tap an item in the scene once it is in your bag</b> (same as its − button). The scene illustrates the counts you recorded; it is not a measurement of the site or of ecosystem recovery.</p>
         <div id="catsAfter" class="cats"></div>
         <h3>Immediate safety hazards</h3>
         <p class="fine">These are not part of the hazard index. Any “yes” means the checkout cannot be completed until it is dealt with.</p>
         <fieldset class="fire">
-          <legend>Fire, hot coals or embers</legend>
+          <legend><span data-icon="flame"></span>Fire, hot coals or embers</legend>
           <label class="check"><input type="radio" name="fire" value="none"> We did not light a fire</label>
           <label class="check"><input type="radio" name="fire" value="out"> Fire is out, coals cold to the touch and bagged</label>
-          <label class="check"><input type="radio" name="fire" value="burning"> Fire, coals or embers still hot</label>
+          <label class="check danger"><input type="radio" name="fire" value="burning"> Fire, coals or embers still hot</label>
         </fieldset>
         <fieldset class="fire">
-          <legend>Gas canisters</legend>
+          <legend><span data-icon="canister"></span>Gas canisters</legend>
           <label class="check"><input type="radio" name="canister" value="none"> No gas canister used</label>
           <label class="check"><input type="radio" name="canister" value="safe"> All canisters packed, none damaged</label>
-          <label class="check"><input type="radio" name="canister" value="damaged"> A damaged or leaking canister is still at the site</label>
+          <label class="check danger"><input type="radio" name="canister" value="damaged"> A damaged or leaking canister is still at the site</label>
         </fieldset>
         <label class="check"><input type="checkbox" id="revAfter"> I looked through every category again and recorded anything still on the ground.</label>
       </div>
       <div class="block" id="s3Block" role="alert"></div>
-      <button class="btn primary" type="button" id="toS4">See result</button>
+      <button class="btn primary" type="button" id="toS4">Finish the mission</button>
       <button class="btn ghost" type="button" id="backS2">Back</button>
     </div>
 
     <!-- Step 4 -->
     <div id="s4" class="step" hidden>
       <div class="card" id="resultCard"></div>
+      <div class="card privacy">
+        <label class="check"><input type="checkbox" id="privOk"> I checked the photos: no faces, car number plates or other details that identify people. (Required before saving or sharing.)</label>
+      </div>
+      <div class="card legacy" id="legacyCard" hidden>
+        <div class="burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="steps-in" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <span class="eyebrow">Desert Legacy Card</span>
+        <h3 id="legacyTitle">Desert Guardian</h3>
+        <canvas id="legacy" width="1080" height="1350" aria-describedby="legacyFacts"></canvas>
+        <dl class="kv" id="legacyFacts"></dl>
+        <p class="fine">Rewards a complete, honest inspection, not the amount of waste found. Self-reported; not an official certificate.</p>
+        <button class="btn primary" type="button" id="btnLegacyDl" disabled><span data-icon="download"></span>Save Legacy Card</button>
+        <button class="btn ghost" type="button" id="btnLegacyShare" disabled><span data-icon="share"></span>Share Legacy Card</button>
+      </div>
       <div class="card" id="recordCard">
+        <span class="eyebrow">Technical record</span>
         <h3 id="recordTitle">Campsite Cleanup Record</h3>
         <canvas id="record" width="1000" height="1250" aria-label="Campsite Cleanup Record image"></canvas>
         <p class="muted" id="recordState" role="status">Preparing record…</p>
-        <label class="check"><input type="checkbox" id="privOk"> I checked the photos: no faces, car number plates or other details that identify people. (Required before saving or sharing.)</label>
         <button class="btn primary" type="button" id="btnDownload" disabled>Save record image</button>
         <button class="btn ghost" type="button" id="btnShare" disabled>Share record</button>
       </div>
@@ -158,7 +203,9 @@
 
   <!-- REPORTS -->
   <section id="v-reports" hidden aria-labelledby="h-rep">
+    <div class="raml-slot" data-slot="reports"></div>
     <div class="card">
+      <span class="eyebrow">Report</span>
       <h2 id="h-rep">Report unattended waste</h2>
       <p><b>Your own rubbish:</b> take it with you to an authorised collection point. Never leave bags in the desert, even tied.</p>
       <p class="muted">Use this only to note waste you <b>found</b> and could not carry. This is a <b>local record on this phone</b>, not a cleanup request: DesertGuard does not send it to Tadweer, the municipality, a camp operator or any crew, and nobody is dispatched. You can share or export it yourself.</p>
@@ -186,8 +233,10 @@
 
   <!-- HISTORY -->
   <section id="v-history" hidden aria-labelledby="h-hist">
+    <div class="raml-slot" data-slot="history"></div>
     <div class="card">
-      <h2 id="h-hist">Checkouts on this phone</h2>
+      <span class="eyebrow">Journey</span>
+      <h2 id="h-hist">Missions on this phone</h2>
       <ul class="list" id="histList"></ul>
       <label class="check"><input type="checkbox" id="hIncDemo"> Include fictional DEMO examples in the export (marked as demo)</label>
       <button class="btn ghost small" type="button" id="hExport">Export checkouts (CSV)</button>
@@ -199,20 +248,49 @@
       <div class="row"><button class="btn small ghost" type="button" id="demoAdd">Add demo examples</button><button class="btn small ghost" type="button" id="demoDel">Remove demo examples</button></div>
     </div>
     <div class="card">
+      <h2>Raml, your companion</h2>
+      <p class="muted">Raml gives tips based on what you record. You can shrink him to a small icon any time, or turn him off here.</p>
+      <label class="check"><input type="checkbox" id="ramlOn" checked> Show Raml’s tips</label>
+      <button class="btn small ghost" type="button" data-intro="replay">Replay the mission briefing</button>
+    </div>
+    <div class="card">
       <h2>Storage</h2>
       <p class="muted" id="storeInfo"></p>
     </div>
   </section>
 
-  <footer class="foot">Prototype, 10 Dec 2026 · data stays on this device · MIT licence · <a href="https://github.com/minte-sys/desertguard-ai/blob/main/docs/PLAN.md">Plan</a> · <a href="https://github.com/minte-sys/desertguard-ai">Source</a></footer>
+  <footer class="foot">Prototype v0.5, 15 Dec 2026 · data stays on this device · MIT licence · <a href="https://github.com/minte-sys/desertguard-ai/blob/main/docs/PLAN.md">Plan</a> · <a href="https://github.com/minte-sys/desertguard-ai">Source</a></footer>
 </main>
 
 <nav class="tabs" aria-label="Main">
-  <button type="button" data-go="home" id="n-home">Home</button>
-  <button type="button" data-go="check" id="n-check">Checkout</button>
-  <button type="button" data-go="reports" id="n-reports">Report</button>
-  <button type="button" data-go="history" id="n-history">History</button>
+  <div class="tabs-in">
+  <button type="button" data-go="home" id="n-home"><span data-icon="home"></span>Home</button>
+  <button type="button" data-go="check" id="n-check"><span data-icon="mission"></span>Mission</button>
+  <button type="button" data-go="reports" id="n-reports"><span data-icon="report"></span>Report</button>
+  <button type="button" data-go="history" id="n-history"><span data-icon="journey"></span>Journey</button>
+  </div>
 </nav>
+
+<aside class="raml" id="raml" aria-live="polite" hidden>
+  <span id="ramlArt"></span>
+  <div class="bubble"><span class="who">Raml</span><span id="ramlText"></span>
+    <button type="button" class="raml-min" id="ramlMin" aria-label="Minimise Raml"></button></div>
+  <button type="button" class="raml-open" id="ramlOpen" aria-label="Show Raml’s tip">Raml has a tip</button>
+</aside>
+
+<dialog class="intro" id="intro" aria-labelledby="introTitle">
+  <div class="intro-art" id="introArt"></div>
+  <div class="intro-body">
+    <span class="eyebrow" id="introStep">Mission briefing · 1 of 3</span>
+    <h2 id="introTitle"></h2>
+    <p id="introText"></p>
+    <div class="intro-dots" id="introDots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="intro-nav">
+      <button class="btn ghost" type="button" data-intro="skip">Skip</button>
+      <button class="btn primary" type="button" data-intro="next" id="introNext">Next</button>
+    </div>
+  </div>
+</dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -220,6 +298,9 @@
 <script src="js/logic.js"></script>
 <script src="js/store.js"></script>
 <script src="js/detect.js"></script>
+<script src="js/art.js"></script>
+<script src="js/raml.js"></script>
+<script src="js/legacy.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
