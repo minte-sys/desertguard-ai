@@ -1,1 +1,2 @@
 date,session_id,type,participant_role,site_area_rounded,consent,time_taken_min,items_before,items_after,chi_before,chi_after,status,reference_count_missed_items,photo_warnings,ai_used,notes_anonymised
+2026-12-15,DG-T2,user test (simulated campsite),friend,cafe table (city only),verbal,9,5,2,41,13,waste still recorded,,1,no,"It worked fine."

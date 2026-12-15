@@ -94,3 +94,11 @@ test('Badges: earned only by finished missions, never by the amount of waste', (
   assert.equal(earned([record({ bag: 1 }, {}), record({ bag: 1 }, {}), record({ bag: 1 }, {})]), 'first,guardian');
   assert.equal(earned([Object.assign(record({}, {}), { demo: true })]), '', 'demo records never count');
 });
+
+test('Safety: damaged-canister advice says do not move or transport it, move away and call 997', () => {
+  const adv = DG.CFG.safety.find(s => s.id === 'canister').advice;
+  assert.match(adv, /Do not touch, move or transport it/); assert.match(adv, /Move everyone away/); assert.match(adv, /997/);
+  assert.doesNotMatch(adv, /vehicle|take it away|drive/i);
+  const m = say({ view: 'check', step: 3, insp: insp({ canister: 'damaged' }) });
+  assert.match(m.text, /997/); assert.doesNotMatch(m.text, /vehicle|take it away|drive/i);
+});

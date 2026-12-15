@@ -81,7 +81,7 @@
     foam: 'Collect foam pieces before they break up and blow away.',
     cap: 'Look closely around seating for caps and small plastic.',
     peg: 'Pull out all pegs and wire; check where the tent stood.',
-    can: 'Take cans and gas canisters with you; never bury or burn canisters.',
+    can: 'Take empty, undamaged cans and gas canisters with you; never bury or burn them. If a canister is damaged or leaking, do not move it: move away and call Civil Defence on 997.',
     bottle: 'Collect bottles and gallons; crush them to save space.',
     tray: 'Take foil and BBQ trays with you once cool.',
     coal: 'Let coals cool fully, then bag the ash and coals and take them away. Do not bury hot coals.',

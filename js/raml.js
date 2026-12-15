@@ -29,7 +29,7 @@
     foam: 'Foam breaks into light pieces that the wind carries far. Best to collect it now, whole.',
     cap: 'Caps are small enough to swallow. Look closely around the seating.',
     peg: 'Pegs and wire hide in the sand and can pierce feet and hooves. Count where the tent stood.',
-    can: 'Cans have sharp edges. Take them with you, and never bury or burn gas canisters.',
+    can: 'Cans have sharp edges. Take empty, undamaged ones with you. A damaged or leaking gas canister is different: don’t move it, move away and call 997.',
     bottle: 'Bottles break down into smaller plastic over time. Crush them to save space in the bag.',
     tray: 'Foil trays tear into sharp pieces and the food smell attracts animals. Let them cool, then pack them.',
     coal: 'Coals go in the bag only when they are cold to the touch. You will confirm the fire at the final sweep.',
@@ -49,7 +49,7 @@
     // 1) Real safety hazards always come first (only in the checkout).
     if (ctx.view === 'check' && insp) {
       if (insp.fire === 'burning') return { mood: 'alert', key: 'fire', text: 'Safety first: the fire or coals are still hot. ' + CFG.safety.find(s => s.id === 'fire').advice };
-      if (insp.canister === 'damaged') return { mood: 'alert', key: 'canister', text: 'Safety first: a damaged gas canister is still at the site. ' + CFG.safety.find(s => s.id === 'canister').advice };
+      if (insp.canister === 'damaged') return { mood: 'alert', key: 'canister', text: 'Safety first: a damaged or leaking gas canister is still at the site. ' + CFG.safety.find(s => s.id === 'canister').advice };
     }
     // 2) Result of a finished inspection.
     if (ctx.view === 'check' && ctx.step === 4 && insp && insp.status) {

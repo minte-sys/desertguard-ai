@@ -7,7 +7,7 @@ Before a group leaves a desert camp, DesertGuard walks them through a short chec
 Tatweer Hackathon Edition 2 · Track 1: Environment · solo builder · Al Dhafra, UAE
 
 - **Try it:** https://minte-sys.github.io/desertguard-ai/ (works on a phone; data stays on the device)
-- **Status (15 Dec 2026, v0.5):** working prototype; 37 unit tests, 57 browser tests and 7 layout checks passed when run on 15 Dec. **Not yet tested with real users, real phones, real desert photos, the real AI model or the live forecast.**
+- **Status (15 Dec 2026, v0.5.1):** working prototype; 37 unit tests, 57 browser tests and 7 layout checks passed when run on 15 Dec. **User-tested on 15 Dec at simulated campsites on a real iPhone: see [docs/user-testing-15dec.md](docs/user-testing-15dec.md).** Not yet tested at a real desert camp, with the real AI model or with the live forecast.
 - **Design:** "Leave only footprints." A family walks a four-stop *Desert Guardian mission* around their camp with **Raml**, an original camel companion, and finishes with a **Desert Legacy Card**. Design system: [docs/design-system.md](docs/design-system.md). Screenshots: [docs/screenshots/](docs/screenshots/).
 
 ---
@@ -58,7 +58,7 @@ Weights (provisional): plastic bag 10, rope 10, glass 8, food wrapper 7, foam 6,
 | **Implemented, not tested** | Real AI suggestions (model CDN blocked in the build environment); live forecast (API blocked); real phones |
 | **Partial** | Photo-quality checks (provisional thresholds); AI covers only bottles, cups, glasses and some foods |
 | **Needs a partnership** | A camp operator, festival or volunteer group using the record |
-| **Planned** | Real-user tests and the single-photo vs guided comparison (15 Dec); labelled desert photos; Arabic interface |
+| **Planned** | Test at a real desert camp; single-photo vs guided comparison; labelled desert photos; Arabic interface |
 
 See [docs/PLAN.md](docs/PLAN.md).
 
@@ -103,7 +103,8 @@ Run on 15 Dec 2026 (Node 22, headless Chrome 158):
 - `node --test tests/raml.test.js` → 13 passed, 0 failed.
 - `node tests/browser-acceptance.mjs` (starts its own server on port 8765) → 57 passed, 0 failed, 0 not run.
 - `node tests/screenshots.mjs` (port 8766) → 7 passed (no overflow at 320/375/390/768/1280 px, touch targets ≥ 44 px, no JS errors) and writes `docs/screenshots/`.
-- Not tested: real AI accuracy, live forecast, real phones, real users. Details: [docs/testing.md](docs/testing.md).
+- User test 15 Dec (simulated campsites, real iPhone): [docs/user-testing-15dec.md](docs/user-testing-15dec.md).
+- Not tested: real AI accuracy, live forecast, a real desert camp. Details: [docs/testing.md](docs/testing.md).
 
 ## 15. Limitations
 Self-reported counts, provisional weights, AI untested on real photos, phone-only storage, one forecast point, no independent verification. Full list: [docs/limitations.md](docs/limitations.md).

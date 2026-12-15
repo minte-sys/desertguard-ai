@@ -22,8 +22,8 @@
  * Single source of truth: used by the app (browser) and by the tests (Node).
  */
 const HAZARD_CONFIG = {
-  version: '0.3.0',
-  updated: '2026-12-10',
+  version: '0.3.1',
+  updated: '2026-12-15',
   categories: [
     { id: 'bag',    en: 'Plastic bag / film',          ar: 'كيس بلاستيك',   weight: 10, hazard: true,
       rationale: 'Plastic bags were the main material in camel polybezoars (Eriksen et al. 2021).',
@@ -71,7 +71,7 @@ const HAZARD_CONFIG = {
     { id: 'fire', en: 'Fire, hot coals or embers', options: { none: 'We did not light a fire', out: 'Fire is out, coals cold to the touch and bagged', burning: 'Fire, coals or embers still hot' }, hazardValue: 'burning',
       advice: 'Put the fire out with sand and water, wait until coals are cold to the touch, then bag them and take them away. Never bury hot coals.' },
     { id: 'canister', en: 'Damaged or leaking gas canister', options: { none: 'No gas canister used', safe: 'All gas canisters packed, none damaged', damaged: 'A damaged or leaking canister is still at the site' }, hazardValue: 'damaged',
-      advice: 'Keep people and flames away, do not puncture or burn it. Take it away upright in a ventilated vehicle if safe, or ask the camp operator or Civil Defence (997) for help.' }
+      advice: 'Do not touch, move or transport it, and never puncture or burn it. Move everyone away, upwind, and keep all flames, cigarettes and engines away from it. If you suspect a leak, call Civil Defence on 997 from a safe distance.' }
   ],
   // Guided inspection areas (user-defined zones; completing them does NOT prove full coverage).
   // Each area needs a photo, or "not applicable" with one of these reasons.
