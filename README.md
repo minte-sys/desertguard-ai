@@ -7,8 +7,27 @@ Before a group leaves a desert camp, DesertGuard walks them through a short chec
 Tatweer Hackathon Edition 2 · Track 1: Environment · solo builder · Al Dhafra, UAE
 
 - **Try it:** https://minte-sys.github.io/desertguard-ai/ (works on a phone; data stays on the device)
-- **Status (15 Dec 2026, v0.5.1):** working prototype; 37 unit tests, 57 browser tests and 7 layout checks passed when run on 15 Dec. **User-tested on 15 Dec at simulated campsites on a real iPhone: see [docs/user-testing-15dec.md](docs/user-testing-15dec.md).** Not yet tested at a real desert camp, with the real AI model or with the live forecast.
+- **Status (19 Dec 2026, v0.6):** working prototype. 37 unit tests, 59 browser tests and 7 layout checks passed on 19 Dec. **Tested by 2 real people on 15 Dec at simulated campsites: see [docs/user-testing-15dec.md](docs/user-testing-15dec.md).** Not yet tested at a real desert camp, with the real AI model or with the live forecast.
 - **Design:** "Leave only footprints." A family walks a four-stop *Desert Guardian mission* around their camp with **Raml**, an original camel companion, and finishes with a **Desert Legacy Card**. Design system: [docs/design-system.md](docs/design-system.md). Screenshots: [docs/screenshots/](docs/screenshots/).
+
+
+## How to try it (about 3 minutes)
+1. Open https://minte-sys.github.io/desertguard-ai/ on a phone. Read Raml's short briefing, or skip it.
+2. Tap **Begin your desert mission** and take a **before photo** of a spot with a few everyday items (for example a bottle, a cap and a bag). Count them with the + buttons.
+3. Clear the **four stops** on the mission map. Each stop needs a photo, or "not applicable" with a reason.
+4. Pick up some of the items. Take the **after photo**: tap **Line up with the camera guide** to see your before photo faintly over the camera. Lower the counts and answer the two safety questions.
+5. See the result. If you leave something behind, you get "cleanup not finished" and Raml tells you what to pick up first. If you clear everything, you get the Desert Legacy Card.
+
+## Changes since Milestone 3 (15 Dec)
+What the 15 Dec test showed me ([record](docs/user-testing-15dec.md)), and what I changed:
+
+| What I saw on 15 Dec | What I changed (v0.6, 19 Dec) |
+|---|---|
+| Tester 2's after photo was taken lower and closer than the before photo, so the app warned that the two photos looked quite different. Lining up by memory is hard. | **Camera line-up guide:** the after photo can now be taken through a live camera view with the before photo laid faintly on top (strength slider). The saved photo is the camera picture only, and the same quality and similarity checks still run. If the camera is refused, the normal photo button still works. |
+| A review of the build found that the gas-canister advice told campers they could take a damaged canister away. That is unsafe. | **Safety fix (v0.5.1):** for a damaged or leaking canister, the app now says: don't touch, move or transport it, move everyone away upwind, and call Civil Defence on 997 from a safe distance. A test fails if the advice ever mentions driving it away again. |
+| Tester 2's only feedback was "It worked fine", which doesn't tell me much. | Future tests will end with "What confused you?" and "What would you change?" |
+
+What stayed the same on purpose: the result still refuses to reward a half cleanup. In the test, 2 items were left, so the app said "cleanup not finished", not "success".
 
 ---
 
@@ -18,7 +37,7 @@ Campers in the Liwa and Tal Moreeb dunes sometimes leave plastic bags, rope, wra
 ## 2. Evidence for the problem
 - **Camel plastic study (historical):** Eriksen, Lusher, Nixon & Wernery (2021), *The plight of camels eating plastic waste*, Journal of Arid Environments 185, 104374 ([doi](https://doi.org/10.1016/j.jaridenv.2020.104374)). In post-mortems of more than 30,000 dromedaries in the Dubai area since 2008, about 300 (≈1%) had plastic masses in the stomach, made mainly of **plastic bags and rope**. This is a historical study, not a current Liwa rate, and it does not say campers were the source.
 - **Scale:** Liwa International Festival at Tal Moreeb runs 11 Dec 2026 to 2 Jan 2027; the previous edition reported 700,000+ visitors in 23 days ([Khaleej Times](https://www.khaleejtimes.com/travel/uae-attractions/abu-dhabi-liwa-international-festival-2026-start-official-app)).
-- **Local evidence still needed:** my own site counts (planned for 15 Dec, see [docs/testing.md](docs/testing.md)).
+- **Local evidence still needed:** counts from a real Al Dhafra campsite. The 15 Dec tests used simulated campsites ([record](docs/user-testing-15dec.md)).
 
 ## 3. Who it is for
 - **Primary:** families and groups camping in Al Dhafra deserts, at the moment they pack up.
@@ -95,13 +114,13 @@ UI rule: no screen decides an outcome. Mission markers, Raml and the Legacy Card
 ```
 python3 -m http.server 8000     # then open http://localhost:8000
 ```
-Deploy: push to GitHub → Settings → Pages → Branch `main`, folder `/ (root)`. Keep the `.nojekyll` file and the `fonts/` folder. After an update, phones that already have the app pick up the new version on their next visit with signal (the service worker cache name changes to `desertguard-v6`); reload once if an old screen still shows. The app must be served over HTTPS (GitHub Pages does this) for the offline mode and location to work.
+Deploy: push to GitHub → Settings → Pages → Branch `main`, folder `/ (root)`. Keep the `.nojekyll` file and the `fonts/` folder. After an update, phones that already have the app pick up the new version on their next visit with signal (the service worker cache name changes to `desertguard-v7`); reload once if an old screen still shows. The app must be served over HTTPS (GitHub Pages does this) for the offline mode and location to work.
 
 ## 14. Testing
 Run on 15 Dec 2026 (Node 22, headless Chrome 158):
 - `node --test tests/logic.test.js` → 24 passed, 0 failed.
 - `node --test tests/raml.test.js` → 13 passed, 0 failed.
-- `node tests/browser-acceptance.mjs` (starts its own server on port 8765) → 57 passed, 0 failed, 0 not run.
+- `node tests/browser-acceptance.mjs` (starts its own server on port 8765) → 59 passed, 0 failed, 0 not run.
 - `node tests/screenshots.mjs` (port 8766) → 7 passed (no overflow at 320/375/390/768/1280 px, touch targets ≥ 44 px, no JS errors) and writes `docs/screenshots/`.
 - User test 15 Dec (simulated campsites, real iPhone): [docs/user-testing-15dec.md](docs/user-testing-15dec.md).
 - Not tested: real AI accuracy, live forecast, a real desert camp. Details: [docs/testing.md](docs/testing.md).

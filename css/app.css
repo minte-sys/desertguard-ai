@@ -371,3 +371,13 @@ canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:var(--r
   #catsAfter .cat{grid-template-columns:40px 1fr}
   #catsAfter .cat .ctr{grid-column:2;justify-content:flex-start}
 }
+
+/* v0.6 camera line-up guide */
+dialog.guide{width:min(520px,94vw);max-height:94vh;border:0;border-radius:var(--r);padding:16px;background:var(--sand);color:var(--ink,#29251F)}
+dialog.guide::backdrop{background:rgba(20,18,15,.7)}
+dialog.guide h2{margin:0 0 4px;font:700 20px/1.2 var(--head)}
+.guide-view{position:relative;width:100%;aspect-ratio:3/4;max-height:62vh;background:#111;border-radius:8px;overflow:hidden}
+.guide-view video,.guide-ghost{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.guide-ghost{background:center/cover no-repeat;opacity:.4;pointer-events:none}
+.guide-fade{display:flex;align-items:center;gap:10px;margin:10px 0 0;font-size:14px}
+.guide-fade input{flex:1;min-height:44px}

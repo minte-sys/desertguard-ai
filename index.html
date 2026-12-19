@@ -136,6 +136,7 @@
       <div class="card">
         <div class="step-head"><span class="num">3</span><div><span class="eyebrow">Final sweep</span><h3>Photo after cleanup</h3></div></div>
         <div class="compare" id="afterRef" hidden><span class="ref" id="afterRefImg" role="img" aria-label="Your before photo, for reference"></span><p>Line up with your <b>before</b> photo: same spot, same angle, same width of view. Comparable photos make the record more convincing.</p></div>
+        <button class="btn ghost" type="button" id="btnGuide" hidden>Line up with the camera guide</button>
         <p class="muted">Required.</p>
         <label class="photo" id="pAfter">
           <span class="cam-ic" data-icon="camera"></span>
@@ -259,7 +260,7 @@
     </div>
   </section>
 
-  <footer class="foot">Prototype v0.5.1, 15 Dec 2026 · data stays on this device · MIT licence · <a href="https://github.com/minte-sys/desertguard-ai/blob/main/docs/PLAN.md">Plan</a> · <a href="https://github.com/minte-sys/desertguard-ai">Source</a></footer>
+  <footer class="foot">Prototype v0.6, 19 Dec 2026 · data stays on this device · MIT licence · <a href="https://github.com/minte-sys/desertguard-ai/blob/main/docs/PLAN.md">Plan</a> · <a href="https://github.com/minte-sys/desertguard-ai">Source</a></footer>
 </main>
 
 <nav class="tabs" aria-label="Main">
@@ -278,6 +279,20 @@
   <button type="button" class="raml-open" id="ramlOpen" aria-label="Show Raml’s tip">Raml has a tip</button>
 </aside>
 
+<dialog class="guide" id="guideDlg" aria-labelledby="guideTitle">
+  <h2 id="guideTitle">Line up your after photo</h2>
+  <p class="muted" id="guideHelp">Move until the faint before photo matches what you see, then take the photo.</p>
+  <div class="guide-view" id="guideView">
+    <video id="guideVideo" autoplay playsinline muted></video>
+    <span class="guide-ghost" id="guideGhost" aria-hidden="true"></span>
+  </div>
+  <label class="guide-fade">Guide strength <input type="range" id="guideFade" min="0" max="80" value="40" aria-label="How visible the before photo is"></label>
+  <div class="msg" id="guideMsg" role="status"></div>
+  <div class="intro-nav">
+    <button class="btn ghost" type="button" data-guide="close">Cancel</button>
+    <button class="btn primary" type="button" data-guide="shoot" id="guideShoot" disabled>Take after photo</button>
+  </div>
+</dialog>
 <dialog class="intro" id="intro" aria-labelledby="introTitle">
   <div class="intro-art" id="introArt"></div>
   <div class="intro-body">

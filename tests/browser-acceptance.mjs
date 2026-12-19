@@ -394,6 +394,30 @@ try {
     await click('#s3 #backS2'); await click('#s2 #backS1'); await click('#s1 [data-cancel]');
     assert(before === 2 && after[0] === 1 && after[1] === '1' && after[2] === 1, JSON.stringify([before, after]));
   });
+  await R.t('GUIDE: camera line-up guide shows the before photo over the live camera and saves a real after photo', async () => {
+    await click('#btnHome'); await startFresh(); await photo('before', 'before.jpg'); await click('#revBefore'); await click('#toS2');
+    for (const id of ['tent', 'cooking', 'perimeter']) { await click(`[data-mk="${id}"]`); await areaPhoto(id); await click(`[data-areadone="${id}"]`); }
+    await naArea('ground'); await click('#toS3');
+    const shown = await b.evaluate('return !document.getElementById("btnGuide").hidden');
+    await click('#btnGuide'); await b.sleep(1500);
+    const live = await b.evaluate(`const v=document.getElementById('guideVideo'); return [document.getElementById('guideDlg').open, v.videoWidth>0, !document.getElementById('guideShoot').disabled, document.getElementById('guideGhost').style.backgroundImage.startsWith('url('), getComputedStyle(document.getElementById('guideGhost')).opacity]`);
+    await b.evaluate(`const r=document.getElementById('guideFade'); r.value=70; r.dispatchEvent(new Event('input',{bubbles:true}))`);
+    const fade = await b.evaluate(`return getComputedStyle(document.getElementById('guideGhost')).opacity`);
+    await click('#guideShoot'); await b.sleep(1200);
+    const res = await b.evaluate(`return [document.getElementById('guideDlg').open, document.getElementById('guideVideo').srcObject===null, !!(window.__dg.cur.photos.after && window.__dg.cur.photos.after.ok), document.getElementById('pAfter').classList.contains('has')]`);
+    assert(shown && live[0] && live[1] && live[2] && live[3] && live[4] === '0.4' && fade === '0.7', JSON.stringify([shown, live, fade]));
+    assert(res[0] === false && res[1] && res[2] && res[3], JSON.stringify(res));
+  });
+  await R.t('GUIDE: if the camera is refused, the guide explains and the normal photo button still works', async () => {
+    await b.evaluate(`window.__gum = navigator.mediaDevices.getUserMedia; navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('denied','NotAllowedError'))`);
+    await click('#btnGuide'); await b.sleep(400);
+    const r = await b.evaluate(`return [document.getElementById('guideShoot').disabled, /could not start/.test(document.getElementById('guideMsg').textContent)]`);
+    await b.evaluate(`document.querySelector('[data-guide="close"]').click(); navigator.mediaDevices.getUserMedia = window.__gum`);
+    await photo('after', 'after.jpg');
+    const ok = await b.evaluate('return [document.getElementById("guideDlg").open, !!window.__dg.cur.photos.after.ok]');
+    await click('#s3 #backS2'); await click('#s2 #backS1'); await click('#s1 [data-cancel]');
+    assert(r[0] && r[1] && ok[0] === false && ok[1], JSON.stringify([r, ok]));
+  });
   await R.t('Fonts are self-hosted and load from this site (no font CDN)', async () => {
     await click('#btnHome');
     const r = await b.evaluate(`await document.fonts.ready; return [document.fonts.check('700 20px Outfit'), document.fonts.check('16px Inter'), performance.getEntriesByType('resource').filter(e=>/font|woff/.test(e.name)).map(e=>new URL(e.name).host)]`);

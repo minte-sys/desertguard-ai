@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 (19 Dec 2026)
+- **Camera line-up guide for the after photo** (from the 15 Dec user test: the after photo didn't match the before photo's angle). A live camera view with the before photo faintly on top and a strength slider. Only the camera picture is saved, and it goes through the same photo checks. Falls back to the normal photo button if the camera is refused or not available. The camera stops as soon as the guide closes.
+- README: "How to try it" and "Changes since Milestone 3".
+- Tests: 2 new browser tests (guide works with a camera; guide fails safely without one). 37 unit, 59 browser, 7 layout pass. Service worker cache desertguard-v7.
+
 ## 0.5.1 — 15 Dec 2026 (safety fix)
 ### Fixed
 - **Damaged or leaking gas canister advice** no longer suggests taking it away in a vehicle. It now says: do not touch, move or transport it; never puncture or burn it; move everyone away, upwind, away from flames, cigarettes and engines; if a leak is suspected, call Civil Defence on 997 from a safe distance. The same rule is in the "can" advice and in Raml's tips. Config version 0.3.1 (weights unchanged). Service worker cache `desertguard-v6` so phones fetch the fix.

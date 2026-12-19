@@ -165,6 +165,48 @@
     const ph = cur && cur.photos.before;
     $('afterRef').hidden = !(ph && ph.ok);
     $('afterRefImg').style.backgroundImage = ph && ph.ok ? `url(${ph.dataUrl})` : '';
+    $('btnGuide').hidden = !(ph && ph.ok && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  }
+
+  /* ---------------- v0.6 camera line-up guide (after photo) ----------------
+   * Live camera with the before photo faintly on top, so the after photo matches the before
+   * photo's spot and angle. The camera stream stays on the phone and stops when the guide closes.
+   * The captured frame goes through the same loadPhoto() path as a normal photo, so every check
+   * (quality, scene similarity) still applies. If the camera is unavailable or refused, the
+   * normal photo button still works. */
+  let guideStream = null;
+  function stopGuide() {
+    if (guideStream) { guideStream.getTracks().forEach(tr => tr.stop()); guideStream = null; }
+    const v = $('guideVideo'); if (v) v.srcObject = null;
+  }
+  function closeGuide() { stopGuide(); const d = $('guideDlg'); if (d.open) d.close(); }
+  async function openGuide() {
+    const ph = cur && cur.photos.before; if (!(ph && ph.ok)) return;
+    const d = $('guideDlg'), msg = $('guideMsg'), shoot = $('guideShoot');
+    $('guideGhost').style.backgroundImage = `url(${ph.dataUrl})`;
+    $('guideGhost').style.opacity = $('guideFade').value / 100;
+    shoot.disabled = true; msg.textContent = 'Starting the camera…';
+    if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+    try {
+      guideStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      const v = $('guideVideo'); v.srcObject = guideStream; await v.play().catch(() => {});
+      msg.textContent = ''; shoot.disabled = false;
+    } catch (e) {
+      stopGuide();
+      msg.innerHTML = '<span class="err">The camera could not start (permission refused or not available). Close this and use “Tap to take the after photo” instead.</span>';
+    }
+  }
+  async function shootGuide() {
+    const v = $('guideVideo'); if (!guideStream || !v.videoWidth) return;
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);   // the camera frame only: the guide is not drawn into the photo
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+    closeGuide();
+    if (!blob || !cur) return;
+    $('pAfterMsg').textContent = 'Opening photo…';
+    const res = await loadPhoto(new File([blob], 'after.jpg', { type: 'image/jpeg', lastModified: Date.now() }));
+    cur.photos.after = res.ok ? res : null;
+    setPhotoUI('after', res); saveDraft();
   }
 
   /* ---------------- counts ---------------- */
@@ -739,15 +781,18 @@
       if (t.name === 'canister' && cur) { cur.canister = t.value; saveDraft(); updateRaml(); }
       if (t.id === 'ramlOn') setRamlPref(t.checked ? 'open' : 'off');
       if (t.id === 'privOk') exportButtons();
+      if (t.id === 'guideFade') $('guideGhost').style.opacity = t.value / 100;
       if (t.id === 'revBefore' && cur) { cur.reviewedBefore = t.checked; saveDraft(); }
       if (t.id === 'revAfter' && cur) { cur.reviewedAfter = t.checked; saveDraft(); }
       if (t.name === 'fire' && cur) { cur.fire = t.value; saveDraft(); updateRaml(); }
       if (t.id === 'locConsent' && cur) { cur.locationConsent = t.checked; $('locBox').hidden = !t.checked; if (!t.checked) { cur.location = null; $('locStatus').textContent = 'No location yet.'; } saveDraft(); }
     });
     document.addEventListener('click', async e => {
-      const t = e.target.closest('[data-bump],[data-zero],[data-view],[data-delinsp],[data-delrep],[data-mk],[data-areadone],[data-areaback],[data-collect],[data-intro]');
+      const t = e.target.closest('[data-bump],[data-zero],[data-view],[data-delinsp],[data-delrep],[data-mk],[data-areadone],[data-areaback],[data-collect],[data-intro],[data-guide],#btnGuide');
       if (!t) return;
       if (t.dataset.intro) { introAction(t.dataset.intro); return; }
+      if (t.dataset.guide) { if (t.dataset.guide === 'shoot') shootGuide(); else closeGuide(); return; }
+      if (t.id === 'btnGuide') { openGuide(); return; }
       if (t.dataset.collect && cur && cur.step === 3) { bump('after', t.dataset.collect, -1); buzz(15); return; }
       if (t.dataset.mk && cur) { openArea(t.dataset.mk); return; }
       if (t.dataset.areadone && cur) { confirmArea(t.dataset.areadone); return; }
@@ -815,6 +860,8 @@
     if (mode !== 'indexeddb') { const b = $('storageBanner'); b.hidden = false; b.textContent = 'This browser is not letting DesertGuard save data (private browsing?). Checkouts will be lost when you close the page. Use a normal browser window to keep records.'; }
     else DGStore.persist();
     go('home'); loadWind(false);
+    $('guideDlg').addEventListener('close', stopGuide);
+    $('guideFade').addEventListener('input', e => { $('guideGhost').style.opacity = e.target.value / 100; });
     $('intro').addEventListener('close', () => { try { localStorage.setItem(INTRO_KEY, 'seen'); } catch (e) {} });
     if (!introSeen()) openIntro();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {

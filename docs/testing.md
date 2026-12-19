@@ -1,5 +1,18 @@
 # Testing and evaluation
 
+## Run of 19 Dec 2026 (v0.6 camera line-up guide)
+
+Same environment as before. Headless Chrome uses a fake camera (`--use-fake-device-for-media-stream`, test only).
+
+| Suite | Command | Passed | Failed | Not run |
+|---|---|---|---|---|
+| Rule unit tests | `node --test tests/logic.test.js` | 24 | 0 | 0 |
+| Raml, Legacy Card, badge and safety unit tests | `node --test tests/raml.test.js` | 13 | 0 | 0 |
+| Browser acceptance (2 new guide tests) | `node tests/browser-acceptance.mjs` | 59 | 0 | 0 |
+| Layout, touch targets, screenshots | `node tests/screenshots.mjs` | 7 | 0 | 0 |
+
+The camera guide has **not** yet been tried on a real phone camera. Real-user test (15 Dec, simulated campsites): [user-testing-15dec.md](user-testing-15dec.md).
+
 ## Run of 15 Dec 2026 (v0.5 interaction pass)
 
 Same environment as 13 Dec (Node.js v22.23.5, headless Chrome for Testing 158). Still **no real users, real phones, real AI model or live forecast** in these results.
