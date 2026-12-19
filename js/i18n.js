@@ -320,6 +320,7 @@
   function apply(rootEl) {
     document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     (rootEl || document).querySelectorAll('[data-i18n]').forEach(el => { el.textContent = T(el.dataset.i18n); });
+    (rootEl || document).querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = T(el.dataset.i18nHtml); });
     (rootEl || document).querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', T(el.dataset.i18nAria)); });
   }
   function setLang(l) { lang = l === 'ar' ? 'ar' : 'en'; try { localStorage.setItem('dg.lang', lang); } catch (e) {} apply(); document.dispatchEvent(new CustomEvent('dg:lang', { detail: lang })); }

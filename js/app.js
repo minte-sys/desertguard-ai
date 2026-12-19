@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const T = (k, v) => DGI18n.T(k, v);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const fmtDate = iso => { try { return new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } };
+  const fmtDate = iso => { try { return new Date(iso).toLocaleString(DGI18n.lang === 'ar' ? 'ar-AE-u-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dubai' }); } catch (e) { return iso; } };
   const newId = p => p + '-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
   const FORECAST = CFG.forecastPoint;
 
@@ -43,7 +43,7 @@
     });
     if (view === 'home') renderHome();
     if (view === 'reports') renderReports();
-    if (view === 'history') renderHistory();
+    if (view === 'history') { renderHistory(); renderHome(); }
     currentView = view; updateRaml();
     window.scrollTo(0, 0);
   }
@@ -333,7 +333,7 @@
         <div class="msg" id="am-${a.id}">${ph ? '<span class="ok">Photo saved.</span>' + (ph.warnings.length ? ' <span class="warn">Check: ' + esc(ph.warnings[0]) + '</span>' : '') : ''}</div>
         <label class="check"><input type="checkbox" data-areana="${a.id}" ${na ? 'checked' : ''}> Not applicable</label>
         <div ${na ? '' : 'hidden'} id="nar-${a.id}"><label class="lbl" for="nas-${a.id}">Why?</label>
-          <select id="nas-${a.id}" data-areareason="${a.id}"><option value="">Choose a reason</option>${CFG.areaNaReasons.map(r => `<option ${r === reason ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></div>
+          <select id="nas-${a.id}" data-areareason="${a.id}"><option value="">Choose a reason</option>${CFG.areaNaReasons.map(r => `<option value="${esc(r)}" ${r === reason ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></div>
         <div class="block" id="ad-${a.id}" role="alert"></div>
         <button type="button" class="btn primary" data-areadone="${a.id}">${ic('check')}Stop complete: back to the map</button>
       </div>`;
@@ -420,6 +420,23 @@
     if (x.found) stats.push({ label: T('cmp_later'), before: x.found, after: x.stillThere });
     return DGCompare.html(b.dataUrl, a.dataUrl, { stats });
   }
+  /** "What you almost missed": only from recorded later finds. Names only the searches that were really done. */
+  /** Arabic wording of a config/logic string when Arabic is on (js/i18n-ar.js), else the English. */
+  function arT(en) { return (DGI18n.lang === 'ar' && window.DGAr && DGAr.tr(en)) || en; }
+  function almostMissedHtml(rec, x) {
+    if (rec.mode !== 'full' && !x.found) return '';
+    const parts = ['fifth', 'lift', 'eyes', 'blind'].filter(k => x.byStage && x.byStage[k] > 0).map(k => T('am_where_' + k, { n: x.byStage[k] }));
+    const searched = [];
+    if (DG.stageState(rec, 'fifth') === 'done') searched.push(T('am_s_fifth'));
+    if (DG.stageState(rec, 'lift') === 'done') searched.push(T('am_s_lift'));
+    let body;
+    if (x.found) body = `<p class="am-lead">${esc(T(x.found === 1 ? 'am_missed1' : 'am_missed', { n: x.found }))}</p><p>${esc(T('am_found', { list: parts.join(T('am_sep')) }))}</p>
+      <p class="fine">${esc(T('am_split', { p: x.pickedUp, s: x.stillThere }))}</p>`;
+    else if (searched.length) body = `<p class="am-lead">${esc(T('am_none', { list: searched.join(T('am_or')) }))}</p>`;
+    else body = `<p class="am-lead">${esc(T('am_noSearch'))}</p>`;
+    if (DG.stageState(rec, 'fifth') === 'skipped') body += `<p class="fine">${esc(T('am_skipped'))}</p>`;
+    return `<section class="almost" aria-labelledby="amH"><h3 id="amH">${esc(T('am_title'))}</h3>${body}</section>`;
+  }
   /** Constructive next steps when there is no Legacy Card. Reasons come from the record itself. */
   function guidanceHtml(rec) {
     const L = DGLegacy.legacyData(rec); if (L.eligible) return '';
@@ -484,30 +501,38 @@
     const scale = Math.max(rec.chiBefore, rec.chiAfter, 1);
     const outcomeIc = { complete: 'check', waste_remains: 'alert', incomplete: 'alert' }[rec.status];
     const quick = rec.mode === 'quick', statusText = quick && rec.status === 'complete' ? T('lv_quickDone') : DG.STATUS_TEXT[rec.status];
+    const x = rec.extra || DG.extraSummary(rec), safety = rec.safety || DG.safetyHazards(rec);
+    const finalItems = x.found ? x.finalItems : rec.itemsAfter;
+    const removed = Math.max(0, rec.itemsBefore - rec.itemsAfter) + (x.pickedUp || 0);
+    const tile = (v, l, cls) => `<div class="rs-tile ${cls || ''}"><b>${v}</b><span>${esc(l)}</span></div>`;
     let html = `<div class="outcome ${rec.status}">${ic(outcomeIc)}<div><span class="vh">Result: </span><b>${esc(statusText)}</b>${rec.demo ? ' <span class="pill demo">DEMO</span>' : ''}</div></div>
+      <div class="rs-grid">${tile(rec.itemsBefore, T('rs_first'))}${x.found ? tile('+' + x.found, T('rs_extra'), 'extra') : ''}${tile(removed, T('rs_removed'), 'ok')}${tile(finalItems, T('rs_left'), finalItems ? 'bad' : 'ok')}</div>
+      <div class="rs-chi"><span>${esc(T('rs_chi'))}</span><b>${rec.chiBefore} ${DGI18n.lang === 'ar' ? '←' : '→'} ${rec.chiAfter}</b><small>${esc(T(x.found ? 'rs_chiNoteFound' : 'rs_chiNote', { p: DG.pctText(r) }))}</small></div>
+      <p class="rs-safety ${safety.length ? 'bad' : 'ok'}">${ic(safety.length ? 'alert' : 'check')}<span>${safety.length ? esc(T('rs_safetyBad')) + ' ' + esc(safety.map(h => arT(h.en)).join(DGI18n.lang === 'ar' ? '، ' : ', ')) : esc(T('rs_safetyOk'))}</span></p>
+      ${almostMissedHtml(rec, x)}
+      ${compareHtml(rec)}`;
+    if (safety.length) html += '<p><b>Immediate safety hazards, deal with these first:</b></p><ul>' + safety.map(h => `<li><b>${esc(h.en)}</b>: ${esc(h.advice)}</li>`).join('') + '</ul>';
+    if (rec.status === 'waste_remains' && rec.remaining.length) html += '<p><b>To finish cleaning (highest hazard first):</b></p><ul>' + rec.remaining.map(x => `<li><b>${x.count} × ${esc(x.en)}</b>: ${esc(x.advice)}</li>`).join('') + '</ul><p class="fine">Take everything with you to an authorised waste collection point. Never leave bags in the desert, even tied.</p>';
+    if (rec.status === 'incomplete') html += '<p><b>Missing evidence:</b></p><ul>' + rec.reasons.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
+    html += guidanceHtml(rec);
+    html += `<div class="replay-cta"><button class="btn ghost" type="button" id="btnReplay">${ic('play')}${esc(T('rp_btn'))}</button><p class="fine">${esc(T('rp_btnNote'))}</p></div>`;
+    if (rec.status === 'complete') html += '<p class="muted">This means no waste was recorded in this inspection. It is not proof that the whole site is clean.</p>';
+    if (rec.status !== 'complete') html += '<p class="fine">A Desert Legacy Card is given only for a complete inspection with nothing left recorded and no safety hazard.</p>';
+    if (quick && rec.status === 'complete') html += `<p class="fine">${esc(T('lv_quickNoCard'))}</p>`;
+    html += `<details class="rec-more"><summary>Record details and method</summary>
       <div class="chi-panel"><span class="eyebrow">Camel Hazard Index</span>
         <div class="chi-row"><span>Before</span><span class="track"><span class="fill b" style="display:block;width:${(rec.chiBefore / scale * 100).toFixed(2)}%"></span></span><b>${rec.chiBefore}</b></div>
         <div class="chi-row"><span>After</span><span class="track"><span class="fill a" style="display:block;width:${(rec.chiAfter / scale * 100).toFixed(2)}%"></span></span><b>${rec.chiAfter}</b></div>
         <div class="facts"><div><b>${sign(r.abs)}</b><span>CHI change</span></div><div><b>${esc(DG.pctText(r))}</b><span>CHI reduction</span></div>
           <div><b>${rec.itemsBefore} → ${rec.itemsAfter}</b><span>items recorded</span></div><div><b>${hiLeft}</b><span>high-priority items left (bags, rope, glass)</span></div></div>
         <p class="chi-note">The CHI is a provisional hazard prioritisation index built from your counts and fixed weights. It is not a scientific prediction of animal injury or death, and a reduction does not stand for any number of camels.</p></div>
-      ${compareHtml(rec)}
-      <div class="replay-cta"><button class="btn ghost" type="button" id="btnReplay">${ic('play')}${esc(T('rp_btn'))}</button><p class="fine">${esc(T('rp_btnNote'))}</p></div>
-      ${guidanceHtml(rec)}
       ${guardianHtml(rec)}
       <dl class="kv"><dt>Camel Hazard Index</dt><dd>${rec.chiBefore} → ${rec.chiAfter} (${sign(r.abs)}, ${DG.pctText(r)})</dd>
       <dt>Items recorded</dt><dd>${rec.itemsBefore} → ${rec.itemsAfter} (${sign(ir.abs)}, ${DG.pctText(ir)})</dd>
       <dt>Inspection</dt><dd>Reported by the user</dd>
       <dt>Photo evidence</dt><dd>Before ${ev.beforePhoto ? 'yes' : 'no'} · after ${ev.afterPhoto ? 'yes' : 'no'} · areas photographed ${ev.areasPhotographed} of ${ev.areasTotal}${ev.areasNotApplicable ? ` (${ev.areasNotApplicable} not applicable)` : ''}</dd>
       <dt>AI assistance</dt><dd>${ev.aiAssisted ? 'Used; every suggestion confirmed by the user' : 'Not used; counts entered manually'}</dd>
-      <dt>Independent verification</dt><dd>None. The app cannot verify that a site is clean.</dd></dl>`;
-    const safety = rec.safety || DG.safetyHazards(rec);
-    if (safety.length) html += '<p><b>Immediate safety hazards, deal with these first:</b></p><ul>' + safety.map(h => `<li><b>${esc(h.en)}</b>: ${esc(h.advice)}</li>`).join('') + '</ul>';
-    if (rec.status === 'waste_remains' && rec.remaining.length) html += '<p><b>To finish cleaning (highest hazard first):</b></p><ul>' + rec.remaining.map(x => `<li><b>${x.count} × ${esc(x.en)}</b>: ${esc(x.advice)}</li>`).join('') + '</ul><p class="fine">Take everything with you to an authorised waste collection point. Never leave bags in the desert, even tied.</p>';
-    if (rec.status === 'incomplete') html += '<p><b>Missing evidence:</b></p><ul>' + rec.reasons.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
-    if (rec.status === 'complete') html += '<p class="muted">This means no waste was recorded in this inspection. It is not proof that the whole site is clean.</p>';
-    if (rec.status !== 'complete') html += '<p class="fine">A Desert Legacy Card is given only for a complete inspection with nothing left recorded and no safety hazard.</p>';
-    if (quick && rec.status === 'complete') html += `<p class="fine">${esc(T('lv_quickNoCard'))}</p>`;
+      <dt>Independent verification</dt><dd>None. The app cannot verify that a site is clean.</dd></dl></details>`;
     if (savedNote) html += `<p class="fine">${esc(savedNote)}</p>`;
     $('resultCard').innerHTML = html;
     $('recordTitle').textContent = rec.status === 'complete' ? (quick ? T('lv_quickTitle') : 'Campsite Cleanup Record') : 'Inspection summary (not a cleanup record)';
@@ -548,6 +573,10 @@
   function loadImg(src) { return new Promise(res => { if (!src) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
 
   async function drawRecord(rec) {
+    const undo = window.DGAr ? DGAr.canvasAr($('record').getContext('2d')) : () => {};
+    try { return await drawRecordEn(rec); } finally { undo(); }
+  }
+  async function drawRecordEn(rec) {
     const cv = $('record'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
     const [ib, ia] = await Promise.all([loadImg(rec.photos.before && rec.photos.before.dataUrl), loadImg(rec.photos.after && rec.photos.after.dataUrl)]);
     g.fillStyle = '#FBF5EA'; g.fillRect(0, 0, W, H);
@@ -825,14 +854,17 @@
          <p class="fine">Each footprint is one mission. Green: finished with nothing left recorded. Amber: waste still recorded. Grey: incomplete.</p>`
       : '<p class="muted">No missions yet. Your footprints will appear here after your first inspection.</p>';
     $('badges').innerHTML = badgesHtml(list);
-    const draft = await DGStore.get('kv', 'draft');
-    $('btnResume').hidden = !(draft && draft.value);
+    const draft = await DGStore.get('kv', 'draft'), hasDraft = !!(draft && draft.value);
+    $('btnResume').hidden = !hasDraft;
+    // with an unfinished check, "continue" is the main action and starting over is secondary
+    $('btnStart').classList.toggle('primary', !hasDraft); $('btnStart').classList.toggle('ghost', hasDraft);
+    $('btnStart').textContent = T(hasDraft ? 'h_startNew' : 'h_start');
     updateRaml();
   }
   async function loadWind(force) {
     const saved = await DGStore.get('kv', 'wind');
     if (saved) renderWind(saved.value, false);
-    if (!navigator.onLine) { if (!saved) $('windBody').innerHTML = '<p>No forecast saved yet and you are offline. Whatever the wind, keep bags closed and inside your car.</p>'; return; }
+    if (!navigator.onLine) { if (!saved) windUnavailable(true); return; }
     if (saved && !force && !DG.isStale(saved.value.fetchedAt, Date.now())) return;
     try {
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${FORECAST.lat}&longitude=${FORECAST.lon}&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m&forecast_days=2&timezone=Asia%2FDubai&wind_speed_unit=kmh`;
@@ -845,29 +877,34 @@
       await DGStore.put('kv', { id: 'wind', value });
       renderWind(value, true);
     } catch (e) {
-      if (saved) renderWind(saved.value, false, 'Could not refresh the forecast just now.');
-      else $('windBody').innerHTML = '<p>Forecast unavailable right now. Whatever the wind, keep bags closed and inside your car.</p>';
+      if (saved) renderWind(saved.value, false, T('w_couldNot'));
+      else windUnavailable(false);
     }
+  }
+  /** Weather card: the essentials first (place, wind now, gusts, one action, freshness); method and sources folded away. */
+  function windMore(w, note) {
+    return `<details class="w-more"><summary>${esc(T('w_more'))}</summary>
+      <svg class="drift ${w ? DG.windLevel(w.maxGust) : 'lighter'}" viewBox="0 0 360 46" aria-hidden="true"><path d="M0 40 C90 30 180 36 270 32 C310 30 340 34 360 33" fill="none" stroke="#C29A62" stroke-width="2"/><g class="bag"><path d="M-8 -6 H8 L7 8 H-7 Z M-4 -6 V-9 A4 4 0 0 1 4 -9 V-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></g></svg>
+      <p class="fine">${esc(T('w_method', { place: T('w_placeFull') }))}${w ? ' ' + esc(T('w_retrieved', { when: fmtDate(w.fetchedAt) })) : ''}</p>
+      <p class="fine">${esc(T('w_levels'))}</p>${note ? `<p class="fine">${esc(note)}</p>` : ''}
+      <button class="btn small ghost" type="button" data-wind-refresh>${esc(T('w_refresh'))}</button></details>`;
+  }
+  function windUnavailable(offline) {
+    windNow = null;
+    $('windBody').innerHTML = `<p class="w-top"><b>${esc(T('w_place'))}</b> <span class="badge stale">${esc(T('w_badgeNone'))}</span></p>
+      <p class="w-do">${esc(T(offline ? 'w_offlineNone' : 'w_none'))}</p>${windMore(null)}`;
   }
   function renderWind(w, live, note) {
     const stale = DG.isStale(w.fetchedAt, Date.now());
-    const lvl = DG.windLevel(w.maxGust);
-    windNow = { level: lvl, stale: stale && !live }; updateRaml();
-    const badge = live ? '<span class="badge live">Live</span>' : stale ? '<span class="badge stale">Saved, may be out of date</span>' : '<span class="badge saved">Saved forecast</span>';
-    const advice = (stale && !live) ? 'This saved forecast may be out of date, so do not rely on it. Whatever the wind, keep rubbish tied in closed bags inside the car, never on the sand.' : {
-      strong: 'Strong gusts can carry bags, foam and wrappers a long way. Pack rubbish into closed bags now and put them inside the car, not on the sand.',
-      moderate: 'Gusty enough to move light plastic. Keep rubbish bags tied and inside the car or a closed box.',
-      lighter: 'Lighter gusts still move empty bags and wrappers. Keep rubbish tied and inside the car.'
-    }[lvl];
-    $('windBody').innerHTML = (stale && !live) ? `<p>Saved forecast from ${fmtDate(w.fetchedAt)}: gusts up to ${w.maxGust} km/h at that time ${badge}</p><p>${advice}</p>
-      <p class="fine">Forecast for ${esc(w.place || FORECAST.name)} from Open-Meteo. Tap “Refresh forecast” when you have signal.${note ? ' ' + esc(note) : ''}</p>` : `<p><span class="lvl ${lvl}">${{ strong: 'Strong gusts', moderate: 'Moderate gusts', lighter: 'Lighter gusts' }[lvl]}</span> up to <b>${w.maxGust} km/h</b>${w.maxSpeed != null ? ` (wind up to ${w.maxSpeed} km/h)` : ''} in the next 24 h ${badge}</p>
-      <p>${advice}</p>
-      <svg class="drift ${lvl}" viewBox="0 0 360 46" aria-hidden="true"><path d="M0 40 C90 30 180 36 270 32 C310 30 340 34 360 33" fill="none" stroke="#C29A62" stroke-width="2"/><g class="bag"><path d="M-8 -6 H8 L7 8 H-7 Z M-4 -6 V-9 A4 4 0 0 1 4 -9 V-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></g></svg>
-      <p class="fine">Animation: an untied bag drifting, for illustration only, not a simulation of litter movement.</p>
-      <p class="fine">Forecast for ${esc(w.place || FORECAST.name)} from Open-Meteo, retrieved ${fmtDate(w.fetchedAt)}. Levels (20 and 40 km/h gusts) are provisional, not validated for litter. Nobody is alerted automatically.${note ? ' ' + esc(note) : ''}</p>`;
+    const lvl = DG.windLevel(w.maxGust), old = stale && !live;
+    windNow = { level: lvl, stale: old }; updateRaml();
+    const badge = live ? `<span class="badge live">${esc(T('w_badgeLive'))}</span>` : old ? `<span class="badge stale">${esc(T('w_badgeOld'))}</span>` : `<span class="badge saved">${esc(T('w_badgeSaved', { when: fmtDate(w.fetchedAt) }))}</span>`;
     const cw = DG.savedCurrentWind(w, Date.now());
-    windDirNow = cw ? Object.assign(cw, { stale: stale && !live, place: w.place || FORECAST.name, fetchedAt: w.fetchedAt }) : null;
-    if (cw) $('windBody').insertAdjacentHTML('afterbegin', `<p class="wind-dir">${DGArt2.compass(cw.towardDeg, 'mini')}<span>${T('windNow', { from: T('dir_' + cw.from), toward: T('dir_' + cw.toward) })}${cw.speed != null ? ` · ${cw.speed} km/h` : ''}${stale && !live ? ` <span class="badge stale">${T('mayBeOld')}</span>` : ''}</span></p>`);
+    windDirNow = cw ? Object.assign(cw, { stale: old, place: w.place || FORECAST.name, fetchedAt: w.fetchedAt }) : null;
+    const now = cw ? `<p class="w-now">${DGArt2.compass(cw.towardDeg, 'mini')}<span>${cw.speed != null ? `<b class="w-speed">${cw.speed} km/h</b> ` : ''}${esc(T('w_dir', { from: T('dir_' + cw.from), toward: T('dir_' + cw.toward) }))}</span></p>` : '';
+    const gust = old ? '' : `<p class="w-gust"><span class="lvl ${lvl}">${esc(T('w_lvl_' + lvl))}</span> ${esc(T('w_gustLine', { g: w.maxGust }))}</p>`;
+    $('windBody').innerHTML = `<p class="w-top"><b>${esc(T('w_place'))}</b> ${badge}</p>${old ? `<p class="w-gust">${esc(T('w_oldLine', { when: fmtDate(w.fetchedAt), g: w.maxGust }))}</p>` : now + gust}
+      <p class="w-do">${esc(T(old ? 'w_do_old' : 'w_do_' + lvl))}</p>${windMore(w, note)}`;
   }
 
   /* ---------------- network ---------------- */
@@ -880,7 +917,14 @@
       if (v === 'check') { if (cur) { go('check'); step(cur.step || 1); } else { const d = await DGStore.get('kv', 'draft'); startCheck(d && d.value); } return; }
       go(v);
     }));
-    $('btnStart').addEventListener('click', async () => { await clearDraft(); startCheck(null); });
+    $('btnStart').addEventListener('click', async () => {
+      await clearDraft(); startCheck(null);
+      const m = document.querySelector('input[name=homeMode]:checked');
+      if (m && m.value === 'quick' && cur) { cur.mode = 'quick'; if (window.DGStages) DGStages.renderAll(); saveDraft(); updateRaml(); }
+    });
+    // discreet appearance control (scene light); automatic UAE time stays the default
+    $('btnLook').addEventListener('click', () => { const p = $('lookPop'), open = p.hidden; p.hidden = !open; $('btnLook').setAttribute('aria-expanded', String(open)); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('lookPop').hidden) { $('lookPop').hidden = true; $('btnLook').setAttribute('aria-expanded', 'false'); $('btnLook').focus(); } });
     $('btnResume').addEventListener('click', async () => { const d = await DGStore.get('kv', 'draft'); if (d) startCheck(d.value); });
     document.querySelectorAll('[data-cancel]').forEach(b => b.addEventListener('click', async () => { await clearDraft(); cur = null; go('home'); toast('Mission cancelled.'); }));
     document.addEventListener('change', e => {
@@ -950,7 +994,8 @@
     $('hDelAll').addEventListener('click', e => deleteAll(e.currentTarget));
     $('demoAdd').addEventListener('click', addDemo);
     $('demoDel').addEventListener('click', delDemo);
-    $('btnWind').addEventListener('click', () => loadWind(true));
+    document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-wind-refresh]')) loadWind(true); });
+    document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-about]'); if (!a) return; e.preventDefault(); go('history'); const d = $('about'); d.open = true; d.scrollIntoView({ block: 'start' }); const h = d.querySelector('h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); });
     addEventListener('online', () => { netBadge(); loadWind(false); });
     addEventListener('offline', netBadge);
   }
@@ -986,7 +1031,7 @@
     DGChallenge.bind();
     $('btnChallenge').addEventListener('click', () => DGChallenge.open());
     $('btnLang').addEventListener('click', () => DGI18n.setLang(DGI18n.lang === 'ar' ? 'en' : 'ar'));
-    document.addEventListener('dg:lang', () => { renderHero(); if (cur && currentView === 'check' && window.DGStages) { DGStages.renderAll(); renderMap(); } loadWind(false); });
+    document.addEventListener('dg:lang', () => { renderHero(); if (currentView === 'home' || currentView === 'history') renderHome(); if (cur && currentView === 'check' && window.DGStages) { DGStages.renderAll(); renderMap(); } loadWind(false); });
     applyRamlPref();
     bind(); netBadge();
     const mode = await DGStore.open();

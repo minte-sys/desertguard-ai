@@ -35,7 +35,7 @@ Written to be read by judges. Every point is a known gap, not a hidden one.
 - GPS indoors or under a tent can fail; the user then types a place name. Location is rounded to about 1 km on purpose, so it is not precise enough to guide a pickup to a single bag.
 
 ## Wind
-- One forecast point (approx. Tal Moreeb area, 23.00 N 54.06 E), not the user's location.
+- One forecast point (Tal Moreeb, 22.98 N 53.79 E), not the user's location (unless the user asks for a forecast at their own rounded location).
 - Gust thresholds (20 and 40 km/h) are provisional and **not** a safety rating. The app never says wind is "safe".
 - A saved forecast older than its validity is shown as stale and gives only general advice ("do not rely on it"), not a wind level.
 
@@ -70,3 +70,11 @@ Written to be read by judges. Every point is a known gap, not a hidden one.
 - Sand particles show the wind direction from the forecast (or a default when there is none). They are decoration, not a simulation of where litter goes.
 - Animations were checked in headless Chrome only. They have not yet been tried on a real iPhone or a low-end Android phone; on slow devices add `?lite` to the link to turn particles and parallax off.
 - The Arabic for the new text has not been checked by a native speaker.
+
+## Language (v1.0)
+- The Arabic interface was written with AI help and checked by an automated coverage test (no English left on the tested screens). **It has not been reviewed by a native Arabic speaker.** Wording may sound unnatural in places.
+- Text the user types (notes, place names) and producer-style references (DG-…, DEMO-…) are not translated. Western digits are used in Arabic on purpose.
+- In Arabic, the record image and Legacy Card keep their left-to-right layout; only the text runs right to left.
+
+## Devices
+- v1.0 was tested in headless Chrome at 320–1440 px. It has not been re-tested on a real iPhone or Android phone since v0.5.1 (15 Dec). The camera line-up guide, live forecast and AI model have never been tried on a real phone.

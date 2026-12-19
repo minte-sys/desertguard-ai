@@ -33,45 +33,44 @@
   <section id="v-home" aria-labelledby="h-home">
     <div class="hero">
       <div class="hero-stage"><div id="heroArt"></div><canvas id="heroSand" class="hero-sand" aria-hidden="true"></canvas>
-        <div class="tod" role="group" aria-labelledby="todLbl"><span id="todLbl" class="vh" data-i18n="tod_label">Scene light</span>
-          <button type="button" data-tod="auto" data-i18n="tod_btnAuto">Now</button><button type="button" data-tod="morning" data-i18n="tod_morning">Morning</button><button type="button" data-tod="afternoon" data-i18n="tod_afternoon">Afternoon</button><button type="button" data-tod="sunset" data-i18n="tod_sunset">Sunset</button><button type="button" data-tod="night" data-i18n="tod_night">Night</button></div>
-        <p class="tod-note" id="todNote" aria-live="polite"></p></div>
+        <div class="raml-slot hero-raml" data-slot="home"></div>
+        <div class="look-ctl">
+          <button type="button" class="look-btn" id="btnLook" aria-expanded="false" aria-controls="lookPop" data-i18n-aria="tod_label"><svg viewBox="0 0 24 24" aria-hidden="true" class="ic"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+          <div class="look-pop" id="lookPop" hidden>
+            <div class="tod" role="group" aria-labelledby="todLbl"><span id="todLbl" class="look-h" data-i18n="tod_label">Scene light</span>
+              <button type="button" data-tod="auto" data-i18n="tod_btnAuto">Now</button><button type="button" data-tod="morning" data-i18n="tod_morning">Morning</button><button type="button" data-tod="afternoon" data-i18n="tod_afternoon">Afternoon</button><button type="button" data-tod="sunset" data-i18n="tod_sunset">Sunset</button><button type="button" data-tod="night" data-i18n="tod_night">Night</button></div>
+            <p class="tod-note" id="todNote" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
       <div class="hero-copy">
-        <span class="eyebrow">A campsite checkout for the dunes of Al Dhafra</span>
-        <h2 id="h-home">Leave only footprints.</h2>
-        <p class="lede">Before you drive away, walk four quick stops around your camp with Raml the camel. Photograph, count, clean, and leave the sand as you found it.</p>
+        <span class="eyebrow" data-i18n="h_eyebrow">Before you leave your desert camp</span>
+        <h2 id="h-home" data-i18n="h_title">Leave only footprints.</h2>
+        <p class="lede" data-i18n="h_lede">Check your campsite, pick up what camels and wildlife could swallow, and leave the sand as you found it.</p>
       </div>
       <div class="hero-band">
-        <button class="btn primary hero-btn" id="btnStart" type="button">Begin your desert mission</button>
-        <button class="btn ghost" id="btnResume" type="button" hidden>Resume unfinished mission</button>
-        <p class="fine">About 5–10 minutes. Works without signal once this page has loaded once. Data stays on this phone.</p>
+        <fieldset class="mode-pick"><legend class="vh" data-i18n="h_modeLegend">Choose your check</legend>
+          <label class="mp-opt"><input type="radio" name="homeMode" value="full" checked><span><b data-i18n="h_fullName">Full Guardian Mission</b><small data-i18n="h_fullMeta">About 10 minutes · recommended</small><em data-i18n="h_fullWhat">Four stops, downwind search, check under your gear. Earns the Desert Legacy Card.</em></span></label>
+          <label class="mp-opt"><input type="radio" name="homeMode" value="quick"><span><b data-i18n="h_quickName">Quick Check</b><small data-i18n="h_quickMeta">About 3 minutes</small><em data-i18n="h_quickWhat">Before and after photos, counts and safety questions. No Legacy Card.</em></span></label>
+        </fieldset>
+        <button class="btn primary hero-btn" id="btnResume" type="button" hidden data-i18n="h_resume">Continue your unfinished check</button>
+        <button class="btn primary hero-btn" id="btnStart" type="button">Start campsite check</button>
+        <p class="fine hero-fine" data-i18n="h_fine">Works without signal once loaded. Your photos stay on this phone.</p>
       </div>
     </div>
-    <button type="button" class="ch-open" id="btnChallenge"><span class="ch-open-art" id="chOpenArt" aria-hidden="true"></span><span class="ch-open-txt"><b data-i18n="ch_btn">Can you spot what others miss?</b><small data-i18n="ch_btnSub">8-second challenge · about 1 minute</small></span></button>
 
-    <div class="raml-slot" data-slot="home"></div>
+    <button type="button" class="ch-open" id="btnChallenge"><span class="ch-open-art" id="chOpenArt" aria-hidden="true"></span><span class="ch-open-txt"><b data-i18n="ch_btn">Can you spot what others miss?</b><small data-i18n="ch_btnSub">8-second challenge · about 1 minute</small></span></button>
 
     <div class="card wind" id="windCard" aria-live="polite">
       <span class="wind-ic" id="windIc"></span>
-      <div><span class="eyebrow">Wind and loose rubbish</span>
-      <div id="windBody"><p class="muted">Loading forecast…</p></div></div>
-      <button class="btn small ghost" id="btnWind" type="button">Refresh forecast</button>
-    </div>
-
-    <div class="card" id="journeyCard">
-      <span class="eyebrow">Your desert journey</span>
-      <h2>Footprints on this phone</h2>
-      <div id="journeyTrail"></div>
-      <div class="stats" id="stats"></div>
-      <h3 class="badge-h">Guardian badges</h3>
-      <div class="badges" id="badges"></div>
-      <p class="fine">Counted from inspections saved on this phone. Demo examples are left out. Finished missions count the same whether you found a lot of waste or none.</p>
+      <div class="wind-main"><span class="eyebrow" data-i18n="w_title">Wind at the dunes</span>
+      <div id="windBody"><p class="muted" data-i18n="w_loading">Loading forecast…</p></div></div>
     </div>
 
     <details class="why">
-      <summary>Why camels?</summary>
-      <p class="muted">A published post-mortem study (Eriksen et al., <i>Journal of Arid Environments</i>, 2021) found plastic masses, mainly <b>plastic bags and rope</b>, in 300 of more than 30,000 dromedaries examined in the region since 2008. That is historical research from around Dubai, not a current death rate for Liwa, but it is why bags and rope carry the highest weight in the Camel Hazard Index.</p>
-      <p class="fine">The index is a provisional, literature-informed way to decide what to pick up first. It is not a scientifically validated probability of injury or death to any animal. <a href="https://github.com/minte-sys/desertguard-ai/blob/main/docs/hazard-index.md">How the index works</a></p>
+      <summary data-i18n="why_sum">Why camels?</summary>
+      <p class="muted" data-i18n-html="why_p1">A published study (Eriksen et al., <i>Journal of Arid Environments</i>, 2021) found plastic masses, mainly <b>plastic bags and rope</b>, in 300 of more than 30,000 camels examined around Dubai since 2008. It is historical research, not a current death rate for Liwa, but it is why bags and rope count most in the Camel Hazard Index.</p>
+      <p class="fine" data-i18n="why_p2">The index is a way to decide what to pick up first. It is not a measured risk of injury or death to any animal.</p>
     </details>
   </section>
 
@@ -204,7 +203,7 @@
         <button class="btn ghost" type="button" id="btnLegacyShare" disabled><span data-icon="share"></span>Share Legacy Card</button>
       </div>
       <div class="card" id="recordCard">
-        <span class="eyebrow">Technical record</span>
+        <span class="eyebrow">Record image</span>
         <h3 id="recordTitle">Campsite Cleanup Record</h3>
         <canvas id="record" width="1000" height="1250" aria-label="Campsite Cleanup Record image"></canvas>
         <p class="muted" id="recordState" role="status">Preparing record…</p>
@@ -228,7 +227,7 @@
         <option value="bags">Bags of rubbish</option><option value="loose">Loose litter</option><option value="bulky">Bulky items (furniture, tyres)</option><option value="hazard">Hazard (glass, gas canister, fire)</option>
       </select>
       <label class="lbl" for="rQty">Approximate amount</label>
-      <select id="rQty"><option>1</option><option>2–3</option><option>4–10</option><option>More than 10</option></select>
+      <select id="rQty"><option>1</option><option>2–3</option><option>4–10</option><option value="More than 10">More than 10</option></select>
       <label class="lbl" for="rNote">Note (optional, no names)</label>
       <input id="rNote" maxlength="140" placeholder="e.g. torn bags near the dune crest">
       <p class="muted" id="rLocStatus" role="status">Location: not set</p>
@@ -271,6 +270,15 @@
 
   <section id="v-history" hidden aria-labelledby="h-hist">
     <div class="raml-slot" data-slot="history"></div>
+    <div class="card" id="journeyCard">
+      <span class="eyebrow" data-i18n="j_eyebrow">Your desert journey</span>
+      <h2 data-i18n="j_title">Footprints on this phone</h2>
+      <div id="journeyTrail"></div>
+      <div class="stats" id="stats"></div>
+      <h3 class="badge-h" data-i18n="j_badges">Guardian badges</h3>
+      <div class="badges" id="badges"></div>
+      <p class="fine" data-i18n="j_note">Counted from checks saved on this phone, without demo examples. A finished check counts the same whether you found a lot of waste or none.</p>
+    </div>
     <div class="card">
       <span class="eyebrow">Journey</span>
       <h2 id="h-hist">Missions on this phone</h2>
@@ -280,23 +288,30 @@
       <button class="btn ghost small" type="button" id="hDelAll">Delete all my checkouts and their photos</button>
     </div>
     <div class="card">
-      <h2>Demo examples</h2>
-      <p class="muted">Adds two fictional checkouts and one fictional report, clearly marked DEMO. They are left out of totals and exports.</p>
-      <div class="row"><button class="btn small ghost" type="button" id="demoAdd">Add demo examples</button><button class="btn small ghost" type="button" id="demoDel">Remove demo examples</button></div>
-    </div>
-    <div class="card">
       <h2>Raml, your companion</h2>
-      <p class="muted">Raml gives tips based on what you record. You can shrink him to a small icon any time, or turn him off here.</p>
+      <p class="muted">Raml gives short tips based on what you record. You can shrink him to a small icon any time, or turn him off here.</p>
       <label class="check"><input type="checkbox" id="ramlOn" checked> Show Raml’s tips</label>
       <button class="btn small ghost" type="button" data-intro="replay">Replay the mission briefing</button>
     </div>
-    <div class="card">
-      <h2>Storage</h2>
+    <details class="card about" id="about">
+      <summary><h2>About DesertGuard</h2></summary>
+      <p class="muted">DesertGuard is an independent, free tool made for the Tatweer Hackathon (Edition 2, 2026) by one person. It is not an official service and is not linked to any government body, municipality or waste company. Nobody checks the records: they are what you report, with your photos.</p>
+      <ul class="about-list">
+        <li><b>Camel Hazard Index:</b> fixed weights per item (bags and rope highest, from a published camel study). A way to decide what to pick up first, not a measured risk.</li>
+        <li><b>AI (optional):</b> a general model that only knows bottles, cups and some foods. It cannot see bags, rope or caps, and every suggestion needs your confirmation. It downloads about 5 MB the first time.</li>
+        <li><b>Weather:</b> Open-Meteo forecast for Tal Moreeb. Gust levels are our own provisional thresholds.</li>
+        <li><b>Privacy:</b> photos, counts and locations stay in this browser on this phone. Nothing is uploaded. You choose what to save or share.</li>
+      </ul>
+      <p class="fine">Version 1.0 (19 Dec 2026) · MIT licence · <a href="https://github.com/minte-sys/desertguard-ai/blob/main/docs/hazard-index.md">How the index works</a> · <a href="https://github.com/minte-sys/desertguard-ai/blob/main/docs/limitations.md">Limitations</a> · <a href="https://github.com/minte-sys/desertguard-ai">Source code</a></p>
+      <h3>Storage</h3>
       <p class="muted" id="storeInfo"></p>
-    </div>
+      <h3>Demo examples</h3>
+      <p class="muted">Adds two fictional checks and one fictional report, clearly marked DEMO. They are left out of totals and exports.</p>
+      <div class="row"><button class="btn small ghost" type="button" id="demoAdd">Add demo examples</button><button class="btn small ghost" type="button" id="demoDel">Remove demo examples</button></div>
+    </details>
   </section>
 
-  <footer class="foot">Prototype v0.8, 19 Dec 2026 · data stays on this device · MIT licence · <a href="https://github.com/minte-sys/desertguard-ai/blob/main/docs/PLAN.md">Plan</a> · <a href="https://github.com/minte-sys/desertguard-ai">Source</a></footer>
+  <footer class="foot">Your checks stay on this phone · <a href="#about" data-about>About DesertGuard</a></footer>
 </main>
 
 <nav class="tabs" aria-label="Main">
@@ -350,6 +365,9 @@
 <script src="js/store.js"></script>
 <script src="js/detect.js"></script>
 <script src="js/i18n.js"></script>
+<script src="js/i18n-more.js"></script>
+<script src="js/i18n-ar-data.js"></script>
+<script src="js/i18n-ar.js"></script>
 <script src="js/art.js"></script>
 <script src="js/ramlart.js"></script>
 <script src="js/scene.js"></script>

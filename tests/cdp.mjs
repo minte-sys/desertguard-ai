@@ -60,6 +60,7 @@ export function reporter(name) {
   const results = [];
   return {
     async t(title, fn) {
+      if (process.env.LIVE) console.error('… ' + title);
       try { const note = await fn(); results.push({ title, status: 'PASS', note: note || '' }); }
       catch (e) { results.push({ title, status: 'FAIL', note: e.message }); }
     },

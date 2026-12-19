@@ -37,6 +37,7 @@
   /* ---------- canvas drawing (browser only) ---------- */
   function loadImg(src) { return new Promise(res => { if (!src) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
   function wrap(g, text, x, y, maxW, lh) {
+    if (g.__ar && root.DGAr) text = root.DGAr.tr(text) || text;
     const words = String(text).split(' '); let line = '';
     for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = t; }
     if (line) { g.fillText(line, x, y); y += lh; }
@@ -45,6 +46,10 @@
   function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
   async function drawLegacy(cv, rec) {
+    const undo = root.DGAr ? root.DGAr.canvasAr(cv.getContext('2d')) : () => {};
+    try { return await drawLegacyEn(cv, rec); } finally { undo(); }
+  }
+  async function drawLegacyEn(cv, rec) {
     const d = legacyData(rec); if (!d.eligible) return false;
     try { if (document.fonts) await Promise.race([Promise.all([document.fonts.load('800 60px Outfit'), document.fonts.load('400 20px Inter'), document.fonts.load('700 20px Inter')]), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
     const A = root.DGArt, C = A.C, g = cv.getContext('2d'), W = cv.width, H = cv.height;

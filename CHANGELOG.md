@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0 (19 Dec 2026): Release candidate
+Refinement only. No hazard weight, evidence rule, completion rule or saved-data format changed. Config stays 0.4.0. Service worker cache desertguard-v10 (adds js/i18n-more.js, js/i18n-ar-data.js, js/i18n-ar.js).
+- Home: one primary action (Start campsite check), Full Guardian Mission vs Quick Check with duration and what each gives, challenge as a secondary action, Resume for an unfinished check, a single Raml (speech bubble in the scene), time-of-day preview moved into a discreet appearance button (automatic UAE time stays the default). Journey stats and badges moved to the Journey page.
+- Weather card: place, speed, direction, gust level, one action and freshness; live / saved / out of date / unavailable are visually distinct; method and levels under "About this forecast".
+- Results: tiles for items first recorded, extra items found later, removed and remaining; CHI before → after; a safety line; "What you almost missed" from real later finds by stage (honest when none, never claims a skipped stage found nothing, never added to the first count); the method and evidence list folded under "Record details and method".
+- Arabic: new overlay (js/i18n-ar.js + js/i18n-ar-data.js) translates every visible string and label in Arabic mode, including dynamic text, and the record image and Legacy Card canvases; English is restored exactly on switching back; the mission is untouched. Full Arabic category names; the duplicate Arabic subtitle under each category is hidden in Arabic mode. Not yet reviewed by a native speaker.
+- About section on the Journey page (independent, not official or government-linked, how the index / AI / weather / privacy work, version, links). The footer links to it. The main screens no longer mention the hackathon.
+- Fixes: "not applicable" reasons and the report amount now use fixed option values (in Arabic the translated text had been used as the value, so the reason did not count); canvases are drawn left-to-right inside the right-to-left page (numbers had been pushed off the edge).
+- Tests: new tests/arabic-coverage.mjs (14 browser checks, port 8769); layout checks add 430 px in English and Arabic.
+
 ## 0.8.0 (19 Dec 2026): Visual transformation
 Visual and interaction layer only. No hazard weight, evidence rule, completion rule or saved-data format changed. Config stays 0.4.0. Service worker cache desertguard-v9 (adds js/ramlart.js, js/scene.js, js/compare.js, js/replay.js). No new dependencies: SVG, Canvas and CSS only.
 - Raml redrawn with natural proportions (js/ramlart.js): blinks, breathes, ears and tail move, four legs walk in a proper gait, looks toward what you are doing, shows concern for high-hazard items, curiosity at the downwind search, pride at completion, and kneels to rest after 40 s without a tap. No bouncing or floating loop.

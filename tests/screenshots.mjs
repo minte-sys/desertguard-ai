@@ -115,7 +115,7 @@ try {
   await click('#s2 #backS1'); await click('#s1 [data-cancel]'); await click('#btnLang'); await click('#n-home');
 
   // Layout: no horizontal overflow at the widths in the brief
-  for (const w of [320, 360, 375, 390, 768, 1024, 1280, 1440]) {
+  for (const w of [320, 360, 375, 390, 430, 768, 1024, 1280, 1440]) {
     await R.t(`No horizontal overflow at ${w}px (home, mission map, survey, result)`, async () => {
       await size(w, w < 700 ? 800 : 900);
       const out = [];
@@ -132,7 +132,7 @@ try {
       assert(!bad.length, JSON.stringify(bad));
     });
   }
-  for (const w of [320, 360, 390, 768, 1024, 1440]) {
+  for (const w of [320, 360, 390, 430, 768, 1024, 1440]) {
     await R.t(`Arabic (right-to-left): no horizontal overflow at ${w}px (home, challenge, mission, result)`, async () => {
       await size(w, w < 700 ? 800 : 900); await click('#btnLang'); const out = [];
       await click('#n-home'); out.push(['home', await overflow()]);

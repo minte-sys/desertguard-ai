@@ -7,25 +7,33 @@ Before a group leaves a desert camp, DesertGuard walks them through a short chec
 Tatweer Hackathon Edition 2 · Track 1: Environment · solo builder · Al Dhafra, UAE
 
 - **Try it:** https://minte-sys.github.io/desertguard-ai/ (works on a phone; data stays on the device)
-- **Status (19 Dec 2026, v0.8):** working prototype. 57 unit tests, 109 browser tests (59 + 28 + 22 new) and 16 layout checks passed on 19 Dec. **Tested by 2 real people on 15 Dec at simulated campsites: see [docs/user-testing-15dec.md](docs/user-testing-15dec.md).** Not yet tested at a real desert camp, with the real AI model or with the live forecast.
-- **Design:** "Leave only footprints." A family walks a four-stop *Desert Guardian mission* around their camp with **Raml**, an original camel companion, and finishes with a **Desert Legacy Card**. Design system: [docs/design-system.md](docs/design-system.md). Screenshots: [docs/screenshots/](docs/screenshots/).
+- **Status (19 Dec 2026, v1.0 release candidate):** working prototype in English and Arabic. Automated test results are in [section 14](#14-testing). **Tested by 2 real people on 15 Dec at simulated campsites: see [docs/user-testing-15dec.md](docs/user-testing-15dec.md).** Not yet tested at a real desert camp, with the real AI model on a phone, or with the live forecast on a phone.
+- **Design:** "Leave only footprints." A family walks a *Desert Guardian mission* around their camp with **Raml**, an original camel companion, and finishes with a **Desert Legacy Card**. Design system: [docs/design-system.md](docs/design-system.md). Screenshots: [docs/screenshots/v10/](docs/screenshots/v10/).
 
 
-## How to try it (judges: about 5 minutes)
-**Fast tour of the new v0.7 features:**
-- On the home screen tap **Can you spot what others miss?** An 8-second game: tap the rubbish hidden in a desert scene, see what you missed and why it matters, learn a better way to search, and play round 2. It is practice only and never counts as cleanup impact.
-- Tap **Begin your desert mission** and keep **Full Guardian Mission** selected (or try **Quick Check** to see that it skips the stops and gives no Legacy Card).
-- After the before photo, try **Find objects with AI (beta)**, then the **"What AI may have missed"** checklist. Tap your before photo in **Wildlife Hazard View** to mark rubbish (red = highest hazard) and tap a marker to see why it matters.
-- Finish the four stops (for a demo, "not applicable" with a reason is fine). Raml interrupts: **"Wait! … did we check where the wind might have taken your rubbish?"** The map zooms out to a downwind search area. Pick the wind direction if there's no forecast, then search or skip with a reason. Then **The Last Lift**: lift each packed item to check underneath.
-- In the final sweep, try **Second Pair of Eyes**: hand the phone to someone else; your answers are hidden while they count. Differences have to be decided before you can finish.
-- Tap **العربية** in the header to see the new features in Arabic, right to left.
-
-**The basic mission:**
+## How to try it (about 5 minutes)
 1. Open https://minte-sys.github.io/desertguard-ai/ on a phone. Read Raml's short briefing, or skip it.
-2. Tap **Begin your desert mission** and take a **before photo** of a spot with a few everyday items (for example a bottle, a cap and a bag). Count them with the + buttons.
-3. Clear the **four stops** on the mission map. Each stop needs a photo, or "not applicable" with a reason.
-4. Pick up some of the items. Take the **after photo**: tap **Line up with the camera guide** to see your before photo faintly over the camera. Lower the counts and answer the two safety questions.
-5. See the result. If you leave something behind, you get "cleanup not finished" and Raml tells you what to pick up first. If you clear everything, you get the Desert Legacy Card.
+2. On the home screen choose **Full Guardian Mission** (about 10 minutes, recommended) or **Quick Check** (about 3 minutes, no Legacy Card), then tap **Start campsite check**.
+3. Take a **before photo** of a spot with a few everyday items (a bottle, a cap, a bag) and count them with the + buttons. Optional: **Find objects with AI (beta)** and the "What AI may have missed" checklist; tap your photo to mark items in the **Wildlife Hazard View**.
+4. Clear the **four stops** on the mission map. Each stop needs a photo, or "not applicable" with a reason. In the Full mission, Raml then sends you **downwind** (the invisible fifth stop) and asks you to do **the Last Lift** under your gear.
+5. Pick up some items. Take the **after photo** (try **Line up with the camera guide**), lower the counts, answer the two safety questions, and optionally hand the phone to a **second pair of eyes**.
+6. See the result: what you first recorded, what you found later ("What you almost missed"), what was removed and what is left, the Camel Hazard Index before and after, safety, and a before/after photo slider. Leave something behind and you get "cleanup not finished" with what to pick up first. Clear everything and you get the Desert Legacy Card.
+- Also on the home screen: **Can you spot what others miss?** (an 8-second practice game, never counted as impact). The sun button in the picture changes the light (it follows UAE time by default).
+- Tap **العربية** in the header for Arabic, right to left. Your mission, photos and counts stay as they are when you switch.
+
+## New in v1.0 (19 Dec): final refinement
+Nothing about the hazard weights, evidence rules, completion rules or saved-data format changed. Config stays 0.4.0. Service worker cache `desertguard-v10`.
+- **Simpler home:** one main button (**Start campsite check**), a clear choice between Full Guardian Mission and Quick Check with time and what each gives, the challenge as a second option, one Raml (his speech bubble sits in the picture), and the time-of-day preview moved into a small appearance button. Journey stats and badges moved to the Journey page.
+- **Complete Arabic:** every screen, including text the app builds on the fly (categories, stops, advice, Raml's tips, validation, weather, results, history, reports, the record image and the Legacy Card). Western digits are kept. A new automated test walks every screen in Arabic and fails if any visible English is left (names such as Open-Meteo, GPS and CSV are allowed). Switching language keeps the mission. **Not yet checked by a native Arabic speaker.**
+- **Weather card:** place, wind speed and direction, gust level, one thing to do, and how fresh the forecast is. "Live", "saved earlier" and "unavailable" look different, and an old forecast says not to rely on it. Method and levels are in "About this forecast".
+- **Clearer results:** tiles for items first recorded, extra items found later, removed and remaining; the Camel Hazard Index before → after; a safety line; and **What you almost missed**, built only from what you recorded at the downwind stop, the Last Lift, the second check and the AI blind-spot checklist. If you found nothing later it says so; if a stage was skipped it never claims that stage found nothing. Later finds are never added to the first count. Method details are folded under "Record details and method".
+- **About section** (Journey page): who made it, that it is not an official or government service, how the index, AI, weather and privacy work, version and source links. The main screens no longer talk about the hackathon.
+- **Fixes found by the new tests:** in Arabic, choosing a "not applicable" reason didn't count because the translated text was used as the value (fixed with fixed values); the canvas images were drawn right-to-left in Arabic pages, which pushed numbers off the edge (fixed).
+
+| v0.8 (before) | v1.0 (after) | v1.0 Arabic |
+|---|---|---|
+| ![](docs/screenshots/v10/before-v0.8-phone-home.png) | ![](docs/screenshots/v10/after-v1.0-phone-home.png) | ![](docs/screenshots/v10/ar-v1.0-phone-home.png) |
+| ![](docs/screenshots/v10/before-v0.8-phone-result.png) | ![](docs/screenshots/v10/after-v1.0-phone-result.png) | ![](docs/screenshots/v10/ar-v1.0-phone-result.png) |
 
 ## New in v0.8 (19 Dec): the desert comes alive
 A visual and interaction pass on top of v0.7. Nothing about the rules, the hazard weights or the saved data changed.
@@ -147,17 +155,18 @@ UI rule: no screen decides an outcome. Mission markers, Raml and the Legacy Card
 ```
 python3 -m http.server 8000     # then open http://localhost:8000
 ```
-Deploy: push to GitHub → Settings → Pages → Branch `main`, folder `/ (root)`. Keep the `.nojekyll` file and the `fonts/` folder. After an update, phones that already have the app pick up the new version on their next visit with signal (the service worker cache name changes to `desertguard-v7`); reload once if an old screen still shows. The app must be served over HTTPS (GitHub Pages does this) for the offline mode and location to work.
+Deploy: push to GitHub → Settings → Pages → Branch `main`, folder `/ (root)`. Keep the `.nojekyll` file and the `fonts/` folder. After an update, phones that already have the app pick up the new version on their next visit with signal (the service worker cache name changes, now `desertguard-v10`); reload once if an old screen still shows. The app must be served over HTTPS (GitHub Pages does this) for the offline mode and location to work.
 
 ## 14. Testing
-Run on 19 Dec 2026 (Node 22, headless Chrome):
-- `node --test tests/logic.test.js tests/raml.test.js tests/guardian.test.js tests/visual.test.js` → 57 passed, 0 failed (24 + 13 + 15 + 5 new).
-- `node tests/visual-browser.mjs` (port 8768) → 22 passed, 0 failed: light preview never changes timestamps, Raml's reactions and rest, walk-to-stop, footprints, slider (keyboard and drag, photos untouched), replay built only from the record, finale only when eligible, Arabic, reduced motion, pause when hidden.
-- `node tests/browser-acceptance.mjs` (port 8765) → 59 passed, 0 failed. These cover the four-stop rules.
-- `node tests/guardian-browser.mjs` (port 8767) → 28 passed, 0 failed: challenge, mission choice, fifth stop, Last Lift, found-later counts, AI blind spots, hazard view, second pair of eyes, record and CSV, Arabic.
-- `node tests/screenshots.mjs` (port 8766) → 16 passed (no overflow at 320/360/375/390/768/1024/1280/1440 px in English and at 320/360/390/768/1024/1440 px in Arabic, touch targets ≥ 44 px, no JS errors) and writes `docs/screenshots/`.
+Run on 19 Dec 2026 (Node 22, headless Chrome), v1.0:
+- `node --test tests/logic.test.js tests/raml.test.js tests/guardian.test.js tests/visual.test.js` → 57 passed, 0 failed.
+- `node tests/arabic-coverage.mjs` (port 8769, new) → 14 passed, 0 failed: walks home, briefing, challenge, survey, map, a stop, downwind stop, Last Lift, final sweep, second check, results, replay, report and Journey/About in Arabic and fails on any visible English; checks the record image and Legacy Card text; checks that switching language keeps counts, photos and mission type, and that English comes back intact. It checks coverage, not translation quality.
+- `node tests/visual-browser.mjs` (port 8768) → 22 passed, 0 failed.
+- `node tests/browser-acceptance.mjs` (port 8765) → 59 passed, 0 failed (four-stop rules, evidence, safety, Legacy Card, offline). Note: one earlier run on 19 Dec had 11 failures when it ran at the same time as another browser suite on the same machine; run alone it passes. Run the suites one at a time.
+- `node tests/guardian-browser.mjs` (port 8767) → 28 passed, 0 failed.
+- `node tests/screenshots.mjs` (port 8766) → 18 passed: no horizontal overflow at 320/360/375/390/430/768/1024/1280/1440 px in English and 320/360/390/430/768/1024/1440 px in Arabic, touch targets ≥ 44 px, no JS errors.
 - User test 15 Dec (simulated campsites, real iPhone): [docs/user-testing-15dec.md](docs/user-testing-15dec.md).
-- Not tested: real AI accuracy, live forecast, a real desert camp. Details: [docs/testing.md](docs/testing.md).
+- Not tested: real AI accuracy, live forecast, a real desert camp, v1.0 on a real phone, Arabic wording by a native speaker. Details: [docs/testing.md](docs/testing.md).
 
 ## 15. Limitations
 Self-reported counts, provisional weights, AI untested on real photos, phone-only storage, one forecast point, no independent verification. Full list: [docs/limitations.md](docs/limitations.md).

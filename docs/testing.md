@@ -1,5 +1,14 @@
 # Testing and evaluation
 
+## Run of 19 Dec 2026 (v1.0 release candidate)
+Headless Chrome, Node 22, suites run one at a time.
+- Unit: 57 passed, 0 failed.
+- `tests/arabic-coverage.mjs` (new): 14 passed, 0 failed. It found two real bugs that are now fixed: in Arabic the "not applicable" reason was saved as the translated text and did not count, and the canvas images were laid out right to left, pushing numbers off the edge.
+- `tests/visual-browser.mjs`: 22 passed. `tests/browser-acceptance.mjs`: 59 passed. `tests/guardian-browser.mjs`: 28 passed. `tests/screenshots.mjs`: 18 passed (adds 430 px).
+- One acceptance run had 11 failures while another browser suite was running at the same time on the same machine (timing). Run alone, the same code passed 59/59. Suites share nothing but CPU; run them one at a time.
+- Manual audit: a script walked every screen in Arabic and listed visible English. 392 strings before, 0 after (allowed: DesertGuard, Open-Meteo, GPS, CSV, MIT, COCO-SSD, study names, references).
+- Not tested: real phones (iPhone Safari, Android Chrome) with v1.0, live forecast, real AI model, a real camp, native-speaker review of the Arabic.
+
 ## Run of 19 Dec 2026 (v0.8 visual transformation)
 Headless Chrome, Node 22. All suites run one after another (they share the browser debugging port).
 - Unit: `node --test tests/logic.test.js tests/raml.test.js tests/guardian.test.js tests/visual.test.js` → 57 passed (5 new: UAE time-of-day boundaries, scene content per light).
