@@ -1,5 +1,13 @@
 # Testing and evaluation
 
+## Run of 19 Dec 2026 (v0.8 visual transformation)
+Headless Chrome, Node 22. All suites run one after another (they share the browser debugging port).
+- Unit: `node --test tests/logic.test.js tests/raml.test.js tests/guardian.test.js tests/visual.test.js` → 57 passed (5 new: UAE time-of-day boundaries, scene content per light).
+- `node tests/visual-browser.mjs` → 22 passed (new): scene light and preview, preview never changes timestamps, pause when hidden, Raml's parts, concern and rest, next-stop highlight and walk-to-stop, footprints only on finished routes, slider keyboard and drag with untouched photos and real counts, replay beats built from the record, Skip/Replay/Close and focus return, finale only for an eligible Full Guardian record, guidance for Quick Check and waste remaining, Arabic, reduced motion.
+- `node tests/browser-acceptance.mjs` → 59 passed, `node tests/guardian-browser.mjs` → 28 passed (unchanged v0.7 features still work).
+- `node tests/screenshots.mjs` → 16 passed: no sideways scrolling at 320 to 1440 px in English and Arabic, touch targets ≥ 44 px, no JS errors.
+- Not covered: real phones (iPhone Safari, low-end Android), real AI model, live forecast.
+
 ## Run of 19 Dec 2026 (v0.7 Full Guardian Mission)
 - Unit: `node --test tests/logic.test.js tests/raml.test.js tests/guardian.test.js` → 52 passed, 0 failed. New file tests/guardian.test.js (15): wind compass points incl. the 22.5° boundary, from/toward, current hour by UAE time, missing or out-of-range forecast, offline re-pick; finds never double count and never inflate the reduction; Quick/Full/standard levels; Last Lift and fifth stop rules (skip needs a reason); second check compared not added and unresolved blocks; challenge hit/score incl. duplicates and neighbours; AI summary only from user actions.
 - Browser: `node tests/browser-acceptance.mjs` → 59 passed (four-stop rules, unchanged). `node tests/guardian-browser.mjs` → 28 passed, 0 failed.

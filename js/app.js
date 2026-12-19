@@ -36,6 +36,7 @@
   }
   /* ---------------- navigation ---------------- */
   function go(view) {
+    if (window.DGReplay && DGReplay.open) DGReplay.close(true); // leaving the page ends any replay or finale
     ['home', 'check', 'reports', 'history', 'challenge'].forEach(v => {
       $('v-' + v).hidden = v !== view;
       const n = $('n-' + v); if (n) n.setAttribute('aria-current', v === view ? 'page' : 'false');
@@ -278,7 +279,7 @@
     const shown = items.slice(0, SPOTS.length), extra = items.length - shown.length;
     el.innerHTML = `<svg viewBox="0 0 370 160"><rect width="370" height="160" fill="#F1DEBA"/><path d="M0 70 C80 50 160 56 230 70 C290 82 330 66 370 64 V160 H0 Z" fill="#DDBB86"/><path d="M0 110 C90 92 190 100 260 112 C310 120 350 112 370 108 V160 H0 Z" fill="#C29A62"/>
       ${shown.map((it, i) => `<g class="lit ${it.gone ? 'gone' : ''}" ${it.gone ? '' : `data-collect="${it.id}"`} transform="translate(${SPOTS[i][0]} ${SPOTS[i][1]}) scale(.8)" color="#5B3B24"><circle cx="12" cy="12" r="17" fill="transparent"/><path d="${DGArt.ICON[it.id]}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>`).join('')}
-      <g transform="translate(300 18) scale(.45)">${DGArt.raml(DG.totalItems(a) ? 'think' : 'happy').replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>
+      ${DGArt.ramlSvg(DG.totalItems(a) ? 'think' : 'happy', { cls: 'scene-raml', look: DG.totalItems(a) ? 'down' : null }).replace('<svg ', '<svg x="292" y="6" width="74" height="64" ')}
       ${items.length ? '' : '<text x="20" y="40" font-size="13" fill="#5A4F43">Nothing was recorded before cleanup.</text>'}${extra > 0 ? `<text x="20" y="150" font-size="12" fill="#29251F">+${extra} more item${extra === 1 ? '' : 's'} recorded</text>` : ''}</svg>`;
   }
 
@@ -307,8 +308,11 @@
     else { const k = next ? order.indexOf(next) : order.length; walker = { at: k <= 0 ? DGArt.MAP_START : DGArt.MAP_POS[order[k - 1]] }; }
     const extra = window.DGStages ? DGStages.mapExtra(cur) : null;
     $('missionMap').classList.toggle('expanded', !!extra);
-    $('missionMap').innerHTML = `<div class="map-inner">${DGArt.mapArt(order, new Set([...doneSet].filter(id => id !== justDone)), walker) + mk}</div>` + (extra ? extra.html : '');
-    if (justDone) { const id = justDone; requestAnimationFrame(() => requestAnimationFrame(() => { const t = document.querySelector(`[data-trail="${id}"]`); if (t) t.classList.add('on'); })); justDone = null; }
+    const shownDone = new Set([...doneSet].filter(id => id !== justDone));
+    $('missionMap').innerHTML = `<div class="map-inner">${DGScene.mapArt(order, shownDone, walker, { next }) + mk}</div>` + (extra ? extra.html : '');
+    DGScene.decorateMap($('missionMap'), shownDone);
+    if (justDone) { const id = justDone; requestAnimationFrame(() => requestAnimationFrame(() => { const t = document.querySelector(`[data-trail="${id}"]`); if (t) t.classList.add('on'); }));
+      setTimeout(() => DGScene.decorateMap($('missionMap'), doneSet), REDUCED() ? 0 : 1300); justDone = null; }
   }
   function renderAreas() {
     const recorded = DG.cleanCounts(cur.before);
@@ -334,14 +338,25 @@
         <button type="button" class="btn primary" data-areadone="${a.id}">${ic('check')}Stop complete: back to the map</button>
       </div>`;
     }).join('');
-    $('mapCard').hidden = !!activeArea; $('s2Nav').hidden = !!activeArea;
+    $('mapCard').hidden = !!activeArea; $('s2Nav').hidden = !!activeArea; $('s2Hint').hidden = !!activeArea;
     if (window.DGStages) { DGStages.renderFifth(); DGStages.renderLift(); }
     areaProgress();
   }
-  function openArea(id) {
+  function openArea(id, deferFocus) {
     activeArea = id; showBlock('s2Block', null); renderAreas(); updateRaml();
-    const p = document.querySelector(`[data-area-card="${id}"]`); if (p) { p.scrollIntoView({ block: 'start' }); const h = p.querySelector('h3'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+    if (!deferFocus) focusArea(id);
   }
+  /** Raml walks to the chosen stop on the map, then its task opens. The task is ready at once (state, inputs);
+   *  only the view waits for the short walk, and reduced motion skips it. */
+  function walkAndOpen(id) {
+    const s2 = $('s2'); s2.classList.add('arriving');
+    const from = document.querySelector('#missionMap .walker');
+    const at = from ? from.getAttribute('transform') : null;
+    openArea(id, true);
+    const w = document.querySelector('#missionMap .walker'); if (w && at) w.setAttribute('transform', at);
+    DGScene.walkTo($('missionMap'), DGArt.MAP_POS[id], () => { s2.classList.remove('arriving'); focusArea(id); });
+  }
+  function focusArea(id) { const p = document.querySelector(`[data-area-card="${id}"]`); if (p) { p.scrollIntoView({ block: 'start' }); const h = p.querySelector('h3'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } } }
   /** "Stop complete" only closes the panel if the SAME rule as the final evaluation says the area is done. */
   function confirmArea(id) {
     if (!DG.areaState(cur, id)) { showBlock('ad-' + id, ['Add a photo of this area, or tick “not applicable” and choose why.']); return false; }
@@ -396,6 +411,26 @@
     return { kind: 'group', differences: c.filter(x => !x.agree).length, unresolved: c.filter(x => x.needs && !x.resolved).length, seconds: e.seconds || null };
   }
   /** v0.7 record section: inspection level, baseline vs found later, extra stages, second check, AI. */
+  /** Before/after slider: the two real photos, untouched, with counts taken from the record. */
+  function compareHtml(rec) {
+    const b = rec.photos && rec.photos.before, a = rec.photos && rec.photos.after;
+    if (!(b && b.dataUrl && a && a.dataUrl) || !window.DGCompare) return '';
+    const x = rec.extra || DG.extraSummary(rec);
+    const stats = [{ label: T('cmp_items'), before: rec.itemsBefore, after: rec.itemsAfter }, { label: T('cmp_chi'), before: rec.chiBefore, after: rec.chiAfter }];
+    if (x.found) stats.push({ label: T('cmp_later'), before: x.found, after: x.stillThere });
+    return DGCompare.html(b.dataUrl, a.dataUrl, { stats });
+  }
+  /** Constructive next steps when there is no Legacy Card. Reasons come from the record itself. */
+  function guidanceHtml(rec) {
+    const L = DGLegacy.legacyData(rec); if (L.eligible) return '';
+    const tips = [];
+    if (rec.mode === 'quick') tips.push(T('gd_quick'));
+    if ((rec.safety || DG.safetyHazards(rec)).length) tips.push(T('gd_safety'));
+    if (rec.status === 'waste_remains') tips.push(T('gd_waste'));
+    if (rec.status === 'incomplete') tips.push(T('gd_incomplete'));
+    if (!tips.length) return '';
+    return `<div class="guide-next" id="guideNext"><b>${esc(T('gd_title'))}</b><ul>${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
+  }
   function guardianHtml(rec) {
     const lv = rec.level || DG.inspectionLevel(rec), x = rec.extra || DG.extraSummary(rec);
     const lvName = T(lv === 'quick' ? 'lv_badgeQuick' : lv === 'full' ? 'lv_badgeFull' : 'lv_badgeStd');
@@ -456,6 +491,9 @@
         <div class="facts"><div><b>${sign(r.abs)}</b><span>CHI change</span></div><div><b>${esc(DG.pctText(r))}</b><span>CHI reduction</span></div>
           <div><b>${rec.itemsBefore} → ${rec.itemsAfter}</b><span>items recorded</span></div><div><b>${hiLeft}</b><span>high-priority items left (bags, rope, glass)</span></div></div>
         <p class="chi-note">The CHI is a provisional hazard prioritisation index built from your counts and fixed weights. It is not a scientific prediction of animal injury or death, and a reduction does not stand for any number of camels.</p></div>
+      ${compareHtml(rec)}
+      <div class="replay-cta"><button class="btn ghost" type="button" id="btnReplay">${ic('play')}${esc(T('rp_btn'))}</button><p class="fine">${esc(T('rp_btnNote'))}</p></div>
+      ${guidanceHtml(rec)}
       ${guardianHtml(rec)}
       <dl class="kv"><dt>Camel Hazard Index</dt><dd>${rec.chiBefore} → ${rec.chiAfter} (${sign(r.abs)}, ${DG.pctText(r)})</dd>
       <dt>Items recorded</dt><dd>${rec.itemsBefore} → ${rec.itemsAfter} (${sign(ir.abs)}, ${DG.pctText(ir)})</dd>
@@ -479,7 +517,10 @@
     lc.hidden = !L.eligible; lc.classList.remove('reveal');
     $('btnLegacyDl').disabled = true; $('btnLegacyShare').disabled = true;
     if (L.eligible) {
-      if (savedNote) buzz([30, 60, 30]); // a fresh completion, not re-opening an old record
+      if (savedNote) { // a fresh completion, not re-opening an old record
+        buzz([30, 60, 30]);
+        if (window.DGReplay && !window.__dgNoFinale) DGReplay.finale(rec, () => { lc.scrollIntoView({ block: 'start', behavior: DGScene.REDUCED() ? 'auto' : 'smooth' }); const h = $('legacyTitle'); h.tabIndex = -1; h.focus({ preventScroll: true }); });
+      }
       $('legacyTitle').textContent = L.title + (L.clean ? ': found it clean, left it clean' : '');
       $('legacyFacts').innerHTML = [['Outcome', L.outcome], ['Date', L.date], ['Reference', L.ref], ['Areas', L.areasLine], ['Items recorded', `${L.items} (${L.itemsChange})`], ['Camel Hazard Index', `${L.chi} (${L.chiChange})`]]
         .map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
@@ -602,7 +643,7 @@
   let introIdx = 0;
   const INTRO = [
     { t: 'Marhaba, I’m Raml.', p: 'Campers sometimes leave bags, rope and glass in the dunes, and camels and other wildlife eat or step on them. Let’s make sure your camp leaves only footprints.', art: () => `<div class="intro-raml">${DGArt.raml('happy', 'raml-svg big')}</div>` },
-    { t: 'Four stops, one honest checkout', p: 'Survey your camp, clear four stops around it, then do a final sweep. Each stop needs its own photo, so nothing gets skipped. About 5–10 minutes, and it works without signal.', art: () => `<div class="intro-map">${DGArt.mapArt(CFG.areas.map(a => a.id), new Set(['tent', 'cooking']), { at: DGArt.MAP_POS.cooking })}</div>` },
+    { t: 'Four stops, one honest checkout', p: 'Survey your camp, clear four stops around it, then do a final sweep. Each stop needs its own photo, so nothing gets skipped. About 5–10 minutes, and it works without signal.', art: () => `<div class="intro-map">${DGScene.mapArt(CFG.areas.map(a => a.id), new Set(['tent', 'cooking']), { at: DGArt.MAP_POS.cooking }, { next: 'ground' })}</div>` },
     { t: 'Finish honestly, earn your Legacy Card', p: 'The card rewards a complete inspection, not the amount of waste. A camp you found clean counts just as much. Everything stays on your phone.', art: () => `<div class="intro-raml">${DGArt.raml('proud', 'raml-svg big')}</div>` }
   ];
   function introSeen() { try { return localStorage.getItem(INTRO_KEY) === 'seen'; } catch (e) { return true; } }
@@ -637,7 +678,24 @@
     const slot = document.querySelector(`.raml-slot[data-slot="${currentView}"]`);
     if (slot && $('raml').parentNode !== slot) slot.appendChild($('raml'));
   }
-  let lastRamlKey = '';
+  let lastRamlKey = '', ramlResting = false, ramlIdleT = null;
+  /** Raml's face follows what actually happened: concern for a high-hazard item, curiosity at a new search, joy at a finished mission. */
+  function ramlFace(m) {
+    if (ramlResting) return 'rest';
+    if (m.mood === 'alert') return 'alert';
+    if (ramlEvent && ramlEvent.type === 'add' && (CFG.categories.find(c => c.id === ramlEvent.cat) || {}).weight >= HIGH) return 'alert';
+    if (ramlEvent && ramlEvent.type === 'cleared') return 'happy';
+    if (/^fifth-wait|^lift$|^lift-|eyes-back/.test(m.key)) return 'curious';
+    if (ramlEvent && ramlEvent.type === 'add') return 'think';
+    return m.mood === 'proud' ? 'proud' : m.mood === 'think' ? 'think' : 'happy';
+  }
+  function ramlLook(m) { return ramlEvent && (ramlEvent.type === 'add' || ramlEvent.type === 'cleared') ? 'down' : /^fifth/.test(m.key) ? 'right' : null; }
+  /** After 40 s without a tap or key, Raml kneels and rests; any action wakes him. */
+  function ramlWake() {
+    clearTimeout(ramlIdleT);
+    if (ramlResting) { ramlResting = false; updateRaml(); }
+    ramlIdleT = setTimeout(() => { if (document.hidden) return; ramlResting = true; updateRaml(); }, 40000);
+  }
   function updateRaml() {
     const el = $('raml'); if (!el) return;
     if (ramlPref() === 'off') { el.hidden = true; return; }
@@ -647,7 +705,7 @@
     const m = DGRaml.say({ view: currentView, step: st, insp, event: ramlEvent, activeArea, wind: windNow, hasDraft: !$('btnResume').hidden, T, lang: DGI18n.lang });
     el.hidden = false;
     el.classList.toggle('alert', m.mood === 'alert');
-    $('ramlArt').innerHTML = DGArt.raml(m.mood);
+    $('ramlArt').innerHTML = DGArt.ramlSvg(ramlFace(m), { state: ramlResting ? 'rest' : 'idle', look: ramlLook(m) });
     $('ramlText').textContent = m.text;
     el.dataset.key = m.key; el.dataset.mood = m.mood;
     $('ramlOpen').textContent = m.mood === 'alert' ? 'Raml: safety warning' : 'Raml has a tip';
@@ -840,13 +898,14 @@
       if (t.id === 'locConsent' && cur) { cur.locationConsent = t.checked; $('locBox').hidden = !t.checked; if (!t.checked) { cur.location = null; $('locStatus').textContent = 'No location yet.'; } saveDraft(); }
     });
     document.addEventListener('click', async e => {
-      const t = e.target.closest('[data-bump],[data-zero],[data-view],[data-delinsp],[data-delrep],[data-mk],[data-areadone],[data-areaback],[data-collect],[data-intro],[data-guide],#btnGuide');
+      const t = e.target.closest('[data-bump],[data-zero],[data-view],[data-delinsp],[data-delrep],[data-mk],[data-areadone],[data-areaback],[data-collect],[data-intro],[data-guide],#btnGuide,#btnReplay');
       if (!t) return;
       if (t.dataset.intro) { introAction(t.dataset.intro); return; }
       if (t.dataset.guide) { if (t.dataset.guide === 'shoot') shootGuide(); else closeGuide(); return; }
       if (t.id === 'btnGuide') { openGuide(); return; }
+      if (t.id === 'btnReplay') { if (viewing && window.DGReplay) DGReplay.replay(viewing); return; }
       if (t.dataset.collect && cur && cur.step === 3) { bump('after', t.dataset.collect, -1); buzz(15); return; }
-      if (t.dataset.mk && cur) { openArea(t.dataset.mk); return; }
+      if (t.dataset.mk && cur) { walkAndOpen(t.dataset.mk); return; }
       if (t.dataset.areadone && cur) { confirmArea(t.dataset.areadone); return; }
       if (t.dataset.areaback && cur) { closeArea(); return; }
       if (t.dataset.bump) { const [w, id, d] = t.dataset.bump.split(':'); bump(w, id, +d); }
@@ -897,9 +956,24 @@
   }
 
   /* ---------------- start ---------------- */
+  let heroSand = null;
+  /** Home scene: the light follows UAE time unless a preview is chosen (preview changes the picture only). */
+  function renderHero() {
+    const tod = DGScene.current();
+    $('heroArt').innerHTML = DGScene.landscape(tod);
+    $('heroArt').closest('.hero').dataset.tod = tod;
+    document.querySelectorAll('[data-tod]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.tod === 'auto' && !DGScene.preview) || b.dataset.tod === DGScene.preview)));
+    const auto = DGScene.todFor(Date.now());
+    $('todNote').textContent = DGScene.preview ? T('tod_previewing', { tod: T('tod_' + DGScene.preview) }) : T('tod_auto', { tod: T('tod_' + auto) });
+  }
   async function init() {
     $('logoSlot').innerHTML = DGArt.logo();
-    $('heroArt').innerHTML = DGArt.landscape();
+    renderHero();
+    DGScene.parallax($('heroArt'));
+    heroSand = DGScene.particles($('heroSand'), () => windDirNow);
+    document.addEventListener('dg:tod', () => { renderHero(); });
+    ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, ramlWake, { passive: true }));
+    ramlWake();
     $('windIc').innerHTML = ic('wind');
     $('ramlMin').innerHTML = ic('minus');
     document.querySelectorAll('[data-icon]').forEach(el => { el.outerHTML = ic(el.dataset.icon); });
@@ -908,10 +982,11 @@
     window.__dgGoChallenge = () => go('challenge');
     window.__dgGoHome = () => go('home');
     window.__dgStartMission = () => { $('btnStart').click(); };
+    document.addEventListener('click', e => { const b = e.target.closest('[data-tod]'); if (b) DGScene.setPreview(b.dataset.tod === 'auto' ? null : b.dataset.tod); });
     DGChallenge.bind();
     $('btnChallenge').addEventListener('click', () => DGChallenge.open());
     $('btnLang').addEventListener('click', () => DGI18n.setLang(DGI18n.lang === 'ar' ? 'en' : 'ar'));
-    document.addEventListener('dg:lang', () => { if (cur && currentView === 'check' && window.DGStages) { DGStages.renderAll(); renderMap(); } loadWind(false); });
+    document.addEventListener('dg:lang', () => { renderHero(); if (cur && currentView === 'check' && window.DGStages) { DGStages.renderAll(); renderMap(); } loadWind(false); });
     applyRamlPref();
     bind(); netBadge();
     const mode = await DGStore.open();
@@ -928,7 +1003,8 @@
   }
   // Test hook (read-only helpers for automated acceptance tests)
   window.__dg = { exportButtons, get cur() { return cur; }, get viewing() { return viewing; }, get recordReady() { return recordReady; }, get legacyReady() { return legacyReady; },
-                  get activeArea() { return activeArea; }, openIntro, closeIntro, finish, startCheck, step, loadPhoto, onPhotoInput, bump, openArea, confirmArea, updateRaml, renderWind };
+                  get activeArea() { return activeArea; }, openIntro, closeIntro, finish, startCheck, step, loadPhoto, onPhotoInput, bump, openArea, confirmArea, updateRaml, renderWind,
+                  ramlIdleNow() { clearTimeout(ramlIdleT); ramlResting = true; updateRaml(); }, ramlWake };
   window.__dgApp = { get cur() { return cur; }, saveDraft, renderMap, updateRaml, showBlock, gps, fmtDate, toast, buzz, renderCats,
                      setEvent(e) { ramlEvent = e; }, get windDirNow() { return windDirNow; }, get activeArea() { return activeArea; }, get viewing() { return viewing; } };
   init();

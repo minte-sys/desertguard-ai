@@ -240,6 +240,10 @@
     lv_quickNoCard: 'الفحص السريع يعطي هذا السجل فقط. بطاقة إرث الصحراء والشارات تحتاج إلى مهمة كاملة.', lv_quickTitle: 'سجل الفحص السريع',
     e_keepLooking: 'واصل البحث: {s} ث', e_canFinish: 'يمكنك الإنهاء عندما تكون جاهزاً.', e_overMinute: 'أكثر من دقيقة: أنهِ عندما تنتهي.',
   });
+  Object.assign(EN, { tod_label: 'Scene light', tod_btnAuto: 'Now', tod_morning: 'Morning', tod_afternoon: 'Afternoon', tod_sunset: 'Sunset', tod_night: 'Night',
+    tod_auto: 'Scene light follows UAE time: {tod}.', tod_previewing: 'Preview: {tod}. Picture only; no mission time changes.' });
+  Object.assign(AR, { tod_label: 'إضاءة المشهد', tod_btnAuto: 'الآن', tod_morning: 'الصباح', tod_afternoon: 'العصر', tod_sunset: 'الغروب', tod_night: 'الليل',
+    tod_auto: 'إضاءة المشهد تتبع توقيت الإمارات: {tod}.', tod_previewing: 'معاينة: {tod}. الصورة فقط، ولا يتغير أي وقت في المهمة.' });
   const RAT_AR = {
     bag: 'كانت الأكياس البلاستيكية المادة الرئيسية في الكتل البلاستيكية في معدة الإبل (إريكسن وزملاؤه ٢٠٢١).',
     rope: 'ذُكرت الحبال مع الأكياس كمادة رئيسية في تلك الكتل (إريكسن وزملاؤه ٢٠٢١)، وقد تلتف حول الأرجل.',
@@ -250,6 +254,54 @@
     coal: 'خطر الحروق وهو ساخن، ويبقى الرماد والفحم على السطح.', food: 'يجذب الحيوانات إلى المكان وإلى أي بلاستيك قريب.',
     butt: 'فلاتر بلاستيكية فيها بقايا سامة، وصغيرة.'
   };
+  Object.assign(EN, {
+    cmp_altAfter: 'Your after photo, exactly as taken', cmp_altBefore: 'Your before photo, exactly as taken', cmp_label: 'Compare before and after photos',
+    cmp_value: '{p}% of the before photo shown', cmp_note: 'Both photos are shown exactly as you took them. The slider only hides part of one; nothing is edited or cleaned up.',
+    cmp_items: 'Items recorded', cmp_chi: 'Camel Hazard Index', cmp_later: 'Found in later searches',
+    rp_btn: 'Watch the illustrated replay', rp_btnNote: 'About 12 seconds, drawn from your saved record. Not photographic evidence.',
+    rp_title: 'Your inspection, replayed', rp_label: 'Illustrated reconstruction from your saved record, not evidence', rp_labelShort: 'Illustration',
+    rp_intro: 'This replay is drawn from your saved record. It is an illustration, not a photo of your campsite.',
+    rp_stop: 'Stop {n}, {a}:', rp_photo: 'photographed.', rp_na: 'marked not applicable, with a reason.', rp_notDone: 'not checked.',
+    rp_area_tent: 'tent and seating area', rp_area_cooking: 'cooking area', rp_area_ground: 'surrounding ground', rp_area_perimeter: 'campsite perimeter',
+    rp_before: 'At the start you recorded {n} items. Camel Hazard Index {c}.', rp_after: 'After cleaning you recorded {n} items. Camel Hazard Index {c}.',
+    rp_fifth: 'Downwind search done, where the wind carries litter. Extra items found there: {n}.', rp_fifthNot: 'The downwind search was not finished.',
+    rp_extra: 'Extra items from the special searches: {n} ({p} picked up, {s} still there).',
+    rp_chi: 'Camel Hazard Index: {a} at the start, {b} at the end.',
+    rp_end_complete: 'Nothing left recorded and no safety hazard. Raml looks out over the dunes.',
+    rp_end_waste_remains: 'Some waste is still recorded. Raml waits for the last pieces to go.',
+    rp_end_incomplete: 'Some evidence is missing, so this is a summary, not a cleanup record.',
+    rp_skip: 'Skip', rp_again: 'Replay', rp_close: 'Close',
+    fn_title: 'Mission complete', fn_line1: 'You came as a visitor.', fn_line2: 'You left as a guardian.', fn_continue: 'See my Legacy Card',
+    fn_card: 'Your Desert Legacy Card is ready below. It rewards a complete, honest inspection, not the amount of waste found.',
+    gd_title: 'How to earn the Desert Legacy Card', gd_quick: 'Quick Check does not give a Legacy Card. Run a Full Guardian Mission next time to earn one.',
+    gd_waste: 'Pick up what is still recorded, then run a new inspection. The card is given when nothing is left recorded.',
+    s2h_eyebrow: 'Your next step', s2h_title: 'Choose a stop on the map', s2h_text: 'Raml walks to the stop you choose and its task opens here. Each stop needs its own photo, or “not applicable” with a reason.',
+    gd_safety: 'Deal with the safety hazard first, following the advice above.', gd_incomplete: 'Add the missing evidence listed above, then finish again.'
+  });
+  Object.assign(AR, {
+    cmp_altAfter: 'صورتك بعد التنظيف كما التقطتها', cmp_altBefore: 'صورتك قبل التنظيف كما التقطتها', cmp_label: 'قارن بين صورتي قبل وبعد',
+    cmp_value: 'يظهر {p}% من صورة قبل', cmp_note: 'تظهر الصورتان كما التقطتهما تمامًا. المنزلق يخفي جزءًا من إحداهما فقط، ولا يُعدَّل أو يُنظَّف شيء.',
+    cmp_items: 'القطع المسجّلة', cmp_chi: 'مؤشر خطر الإبل', cmp_later: 'وُجد في عمليات البحث اللاحقة',
+    rp_btn: 'شاهد الإعادة المصوّرة', rp_btnNote: 'نحو ١٢ ثانية، مرسومة من سجلك المحفوظ. ليست دليلًا مصوّرًا.',
+    rp_title: 'إعادة فحصك', rp_label: 'إعادة رسم توضيحية من سجلك المحفوظ، وليست دليلًا', rp_labelShort: 'رسم توضيحي',
+    rp_intro: 'هذه الإعادة مرسومة من سجلك المحفوظ. إنها رسم توضيحي، وليست صورة لمخيمك.',
+    rp_stop: 'المحطة {n}، {a}:', rp_photo: 'تم تصويرها.', rp_na: 'عُلّمت بأنها لا تنطبق، مع ذكر السبب.', rp_notDone: 'لم تُفحص.',
+    rp_area_tent: 'منطقة الخيمة والجلوس', rp_area_cooking: 'منطقة الطبخ', rp_area_ground: 'الأرض المحيطة', rp_area_perimeter: 'حدود المخيم',
+    rp_before: 'في البداية سجّلت {n} قطعة. مؤشر خطر الإبل {c}.', rp_after: 'بعد التنظيف سجّلت {n} قطعة. مؤشر خطر الإبل {c}.',
+    rp_fifth: 'اكتمل البحث في اتجاه الريح حيث تحمل الريح النفايات. القطع الإضافية التي وُجدت هناك: {n}.', rp_fifthNot: 'لم يكتمل البحث في اتجاه الريح.',
+    rp_extra: 'القطع الإضافية من عمليات البحث الخاصة: {n} (التُقط منها {p}، وبقي {s}).',
+    rp_chi: 'مؤشر خطر الإبل: {a} في البداية، و{b} في النهاية.',
+    rp_end_complete: 'لم يبقَ شيء مسجّل ولا يوجد خطر على السلامة. رمل ينظر إلى الكثبان.',
+    rp_end_waste_remains: 'ما زالت بعض النفايات مسجّلة. رمل ينتظر رفع آخر القطع.',
+    rp_end_incomplete: 'بعض الأدلة ناقصة، لذلك هذا ملخص وليس سجل تنظيف.',
+    rp_skip: 'تخطَّ', rp_again: 'أعد التشغيل', rp_close: 'إغلاق',
+    fn_title: 'اكتملت المهمة', fn_line1: 'جئت زائرًا.', fn_line2: 'وغادرت حارسًا.', fn_continue: 'اعرض بطاقة الإرث',
+    fn_card: 'بطاقة إرث الصحراء جاهزة في الأسفل. إنها تكافئ فحصًا كاملًا وصادقًا، لا كمية النفايات التي وُجدت.',
+    gd_title: 'كيف تحصل على بطاقة إرث الصحراء', gd_quick: 'الفحص السريع لا يمنح بطاقة إرث. نفّذ مهمة الحارس الكاملة في المرة القادمة للحصول عليها.',
+    gd_waste: 'التقط ما زال مسجّلًا، ثم نفّذ فحصًا جديدًا. تُمنح البطاقة عندما لا يبقى شيء مسجّل.',
+    s2h_eyebrow: 'خطوتك التالية', s2h_title: 'اختر محطة على الخريطة', s2h_text: 'يمشي رمل إلى المحطة التي تختارها وتُفتح مهمتها هنا. تحتاج كل محطة إلى صورتها الخاصة، أو «لا ينطبق» مع ذكر السبب.',
+    gd_safety: 'تعامل مع خطر السلامة أولًا، باتباع النصيحة أعلاه.', gd_incomplete: 'أضف الأدلة الناقصة المذكورة أعلاه، ثم أنهِ الفحص مرة أخرى.'
+  });
   let lang = 'en';
   try { const s = localStorage.getItem('dg.lang'); if (s === 'ar' || s === 'en') lang = s; } catch (e) {}
   try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'ar' || q === 'en') lang = q; } catch (e) {}

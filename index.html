@@ -32,7 +32,10 @@
   <!-- HOME -->
   <section id="v-home" aria-labelledby="h-home">
     <div class="hero">
-      <div id="heroArt"></div>
+      <div class="hero-stage"><div id="heroArt"></div><canvas id="heroSand" class="hero-sand" aria-hidden="true"></canvas>
+        <div class="tod" role="group" aria-labelledby="todLbl"><span id="todLbl" class="vh" data-i18n="tod_label">Scene light</span>
+          <button type="button" data-tod="auto" data-i18n="tod_btnAuto">Now</button><button type="button" data-tod="morning" data-i18n="tod_morning">Morning</button><button type="button" data-tod="afternoon" data-i18n="tod_afternoon">Afternoon</button><button type="button" data-tod="sunset" data-i18n="tod_sunset">Sunset</button><button type="button" data-tod="night" data-i18n="tod_night">Night</button></div>
+        <p class="tod-note" id="todNote" aria-live="polite"></p></div>
       <div class="hero-copy">
         <span class="eyebrow">A campsite checkout for the dunes of Al Dhafra</span>
         <h2 id="h-home">Leave only footprints.</h2>
@@ -129,6 +132,7 @@
         <div class="map-legend"><span><i></i>Not started</span><span><i class="c"></i>Next stop</span><span><i class="d"></i>Done</span></div>
       </div>
       <div id="areas"></div>
+      <div class="card s2-hint" id="s2Hint"><span class="eyebrow" data-i18n="s2h_eyebrow">Your next step</span><h3 data-i18n="s2h_title">Choose a stop on the map</h3><p class="muted" data-i18n="s2h_text">Raml walks to the stop you choose and its task opens here. Each stop needs its own photo, or “not applicable” with a reason.</p></div>
       <div class="card v7 stage-card fifth-card" id="fifthCard" hidden></div>
       <div class="card v7 stage-card lift-card" id="liftCard" hidden></div>
       <div class="block" id="s2Block" role="alert"></div>
@@ -292,7 +296,7 @@
     </div>
   </section>
 
-  <footer class="foot">Prototype v0.7, 19 Dec 2026 · data stays on this device · MIT licence · <a href="https://github.com/minte-sys/desertguard-ai/blob/main/docs/PLAN.md">Plan</a> · <a href="https://github.com/minte-sys/desertguard-ai">Source</a></footer>
+  <footer class="foot">Prototype v0.8, 19 Dec 2026 · data stays on this device · MIT licence · <a href="https://github.com/minte-sys/desertguard-ai/blob/main/docs/PLAN.md">Plan</a> · <a href="https://github.com/minte-sys/desertguard-ai">Source</a></footer>
 </main>
 
 <nav class="tabs" aria-label="Main">
@@ -347,6 +351,10 @@
 <script src="js/detect.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/art.js"></script>
+<script src="js/ramlart.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/compare.js"></script>
+<script src="js/replay.js"></script>
 <script src="js/art2.js"></script>
 <script src="js/raml.js"></script>
 <script src="js/legacy.js"></script>

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.0 (19 Dec 2026): Visual transformation
+Visual and interaction layer only. No hazard weight, evidence rule, completion rule or saved-data format changed. Config stays 0.4.0. Service worker cache desertguard-v9 (adds js/ramlart.js, js/scene.js, js/compare.js, js/replay.js). No new dependencies: SVG, Canvas and CSS only.
+- Raml redrawn with natural proportions (js/ramlart.js): blinks, breathes, ears and tail move, four legs walk in a proper gait, looks toward what you are doing, shows concern for high-hazard items, curiosity at the downwind search, pride at completion, and kneels to rest after 40 s without a tap. No bouncing or floating loop.
+- Layered Liwa desert (js/scene.js): linear dunes with lit and shaded faces, Moreeb-style dunes in the haze (no mountains, Liwa has none), ghaf tree, shrubs, a camp with goat-hair tent, dome tent, 4x4, fire ring and tyre tracks, sand grain, parallax, and sand particles that drift with the forecast wind.
+- Four lights by UAE time (morning, afternoon, sunset, night with stars, moon and a lit tent) plus a labelled preview switch that only changes the picture, never a timestamp.
+- Mission map: richer top-down art, the next stop highlighted, Raml walks to the stop you tap before the task opens, footprints along every finished route.
+- Result: before/after photo slider (drag, touch, keyboard) over your two photos exactly as taken, with the recorded items, CHI and later finds.
+- Illustrated replay (about 12 s, js/replay.js): drawn only from the saved record, labelled "illustrated reconstruction, not evidence", with Skip, Replay and Close.
+- Completion finale ("You came as a visitor. You left as a guardian.") only when the Legacy Card conditions are met. Otherwise a "How to earn the Desert Legacy Card" box with the real reasons.
+- Responsive redesign: side navigation rail and split layouts on desktop (home art beside the words, mission map beside the stop task, evidence beside the cards), larger art on tablets, bigger targets and stronger text contrast on phones, Arabic right to left throughout.
+- Battery: all scene animation pauses when the tab is hidden; particles and parallax are off with reduced motion, Save-Data, 2-core devices or `?lite`.
+- Tests: 5 new unit tests (tests/visual.test.js), 22 new browser tests (tests/visual-browser.mjs), layout checks now at 320, 360, 375, 390, 768, 1024, 1280 and 1440 px in English and 320 to 1440 px in Arabic.
+
 ## 0.7.0 (19 Dec 2026): Full Guardian Mission
 No hazard weight changed. Config 0.4.0 adds the forecast point and the lists for the new stages. Service worker cache desertguard-v8.
 - Forecast fix: Tal Moreeb (22.98 N, 53.79 E), adds hourly `wind_direction_10m`, picks the current hour (UAE time), shows wind FROM and TOWARD; saved hours let it re-pick offline.

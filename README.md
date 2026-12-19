@@ -7,7 +7,7 @@ Before a group leaves a desert camp, DesertGuard walks them through a short chec
 Tatweer Hackathon Edition 2 · Track 1: Environment · solo builder · Al Dhafra, UAE
 
 - **Try it:** https://minte-sys.github.io/desertguard-ai/ (works on a phone; data stays on the device)
-- **Status (19 Dec 2026, v0.7):** working prototype. 52 unit tests, 87 browser tests (59 + 28 new) and 10 layout checks passed on 19 Dec. **Tested by 2 real people on 15 Dec at simulated campsites: see [docs/user-testing-15dec.md](docs/user-testing-15dec.md).** Not yet tested at a real desert camp, with the real AI model or with the live forecast.
+- **Status (19 Dec 2026, v0.8):** working prototype. 57 unit tests, 109 browser tests (59 + 28 + 22 new) and 16 layout checks passed on 19 Dec. **Tested by 2 real people on 15 Dec at simulated campsites: see [docs/user-testing-15dec.md](docs/user-testing-15dec.md).** Not yet tested at a real desert camp, with the real AI model or with the live forecast.
 - **Design:** "Leave only footprints." A family walks a four-stop *Desert Guardian mission* around their camp with **Raml**, an original camel companion, and finishes with a **Desert Legacy Card**. Design system: [docs/design-system.md](docs/design-system.md). Screenshots: [docs/screenshots/](docs/screenshots/).
 
 
@@ -26,6 +26,18 @@ Tatweer Hackathon Edition 2 · Track 1: Environment · solo builder · Al Dhafra
 3. Clear the **four stops** on the mission map. Each stop needs a photo, or "not applicable" with a reason.
 4. Pick up some of the items. Take the **after photo**: tap **Line up with the camera guide** to see your before photo faintly over the camera. Lower the counts and answer the two safety questions.
 5. See the result. If you leave something behind, you get "cleanup not finished" and Raml tells you what to pick up first. If you clear everything, you get the Desert Legacy Card.
+
+## New in v0.8 (19 Dec): the desert comes alive
+A visual and interaction pass on top of v0.7. Nothing about the rules, the hazard weights or the saved data changed.
+- **Raml, a living companion:** redrawn with natural camel proportions. He blinks, breathes, flicks his ears, walks with a real four-legged gait, looks at what you are doing, shows concern when you record a plastic bag or rope, gets curious at the downwind search, and kneels to rest if you leave the phone alone. He reacts to your actions, not to a loop.
+- **A layered Liwa desert:** dunes with lit and shaded faces, a ghaf tree and shrubs, a real-looking camp (goat-hair tent, dome tent, 4x4, fire ring, tyre tracks), depth and parallax, and sand that drifts with the forecast wind. No mountains, because Liwa has none. All original SVG.
+- **Time of day by UAE time:** morning, afternoon, sunset, and night with stars, moon and a lit tent. A clearly labelled preview lets you see the other lights; it never changes any mission time.
+- **Interactive map:** tap a stop and Raml walks there before the task opens. Finished routes keep footprints, the next stop is highlighted, and the map zooms out for the downwind search.
+- **Before/after slider:** drag, swipe or use the arrow keys to compare your two photos, exactly as taken, with the recorded items and Camel Hazard Index under them.
+- **Illustrated replay (about 12 s):** retraces your stops, counts, extra finds and CHI change from the saved record, then Raml looks out over the dunes. Labelled as an illustration, not evidence. Skip and Replay buttons.
+- **Completion:** when, and only when, the Legacy Card conditions are met, the camera drifts across the dunes, Raml walks to the horizon leaving footprints, and the words appear: *"You came as a visitor. You left as a guardian."* If something is missing, you get clear next steps instead.
+- **Responsive redesign:** desktop gets a side navigation rail, the art beside the words, and the mission map beside each stop's task. Phones keep large targets and stronger text contrast. Arabic works right to left everywhere.
+- **Performance and accessibility:** still offline, no new libraries. Animation pauses when the tab is hidden, and with "reduce motion" the replay and finale show their final frame and the full text at once.
 
 ## New in v0.7 (19 Dec): the Full Guardian Mission
 Added on top of v0.6 without changing the hazard weights or the evidence rules. Every new number comes from what the user tapped.
@@ -139,10 +151,11 @@ Deploy: push to GitHub → Settings → Pages → Branch `main`, folder `/ (root
 
 ## 14. Testing
 Run on 19 Dec 2026 (Node 22, headless Chrome):
-- `node --test tests/logic.test.js tests/raml.test.js tests/guardian.test.js` → 52 passed, 0 failed (24 + 13 + 15 new).
+- `node --test tests/logic.test.js tests/raml.test.js tests/guardian.test.js tests/visual.test.js` → 57 passed, 0 failed (24 + 13 + 15 + 5 new).
+- `node tests/visual-browser.mjs` (port 8768) → 22 passed, 0 failed: light preview never changes timestamps, Raml's reactions and rest, walk-to-stop, footprints, slider (keyboard and drag, photos untouched), replay built only from the record, finale only when eligible, Arabic, reduced motion, pause when hidden.
 - `node tests/browser-acceptance.mjs` (port 8765) → 59 passed, 0 failed. These cover the four-stop rules.
 - `node tests/guardian-browser.mjs` (port 8767) → 28 passed, 0 failed: challenge, mission choice, fifth stop, Last Lift, found-later counts, AI blind spots, hazard view, second pair of eyes, record and CSV, Arabic.
-- `node tests/screenshots.mjs` (port 8766) → 10 passed (no overflow at 320/375/390/768/1280 px in English and at 320/390/1280 px in Arabic, touch targets ≥ 44 px, no JS errors) and writes `docs/screenshots/`.
+- `node tests/screenshots.mjs` (port 8766) → 16 passed (no overflow at 320/360/375/390/768/1024/1280/1440 px in English and at 320/360/390/768/1024/1440 px in Arabic, touch targets ≥ 44 px, no JS errors) and writes `docs/screenshots/`.
 - User test 15 Dec (simulated campsites, real iPhone): [docs/user-testing-15dec.md](docs/user-testing-15dec.md).
 - Not tested: real AI accuracy, live forecast, a real desert camp. Details: [docs/testing.md](docs/testing.md).
 

@@ -63,3 +63,10 @@ Written to be read by judges. Every point is a known gap, not a hidden one.
 - **Forgotten Object Challenge** scenes are drawings of similar difficulty, so round 1 vs round 2 is a practice comparison, not a learning measurement.
 - **Arabic** text for the new features has not been checked by a native speaker. Older screens (the four stops, counts, results text) are still mostly English.
 - None of the v0.7 features have been tried by real users yet, or at a real camp.
+
+## Visuals (v0.8)
+- The desert scenes, the map and Raml are illustrations. The map is a guide, not a GPS map of the site, and the replay is an illustrated reconstruction of the saved record, not evidence of what the site looked like.
+- The time-of-day light follows UAE clock time with fixed hours (morning from 05:15, afternoon from 10:00, sunset from 16:30, night from 18:30). It does not compute real sunrise or sunset for the date.
+- Sand particles show the wind direction from the forecast (or a default when there is none). They are decoration, not a simulation of where litter goes.
+- Animations were checked in headless Chrome only. They have not yet been tried on a real iPhone or a low-end Android phone; on slow devices add `?lite` to the link to turn particles and parallax off.
+- The Arabic for the new text has not been checked by a native speaker.

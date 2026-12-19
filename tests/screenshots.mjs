@@ -63,8 +63,15 @@ try {
   await b.evaluate(`document.querySelector('input[name=fire][value=burning]').click();`); await b.sleep(200);
   await shot('08-raml-fire-alert', false);
   await b.evaluate(`document.querySelector('input[name=fire][value=out]').click(); document.querySelector('input[name=canister][value=none]').click(); for (const id of ['wrap','butt']) document.querySelector('[data-zero="'+id+'"]').click(); document.getElementById('revAfter').click();`);
-  await click('#toS4'); await b.sleep(2500); await click('#privOk'); await b.sleep(300);
+  await click('#toS4'); await b.sleep(2500); await shot('09a-finale', false);
+  await b.sleep(5500); await shot('09b-finale-end', false);
+  await b.evaluate(`document.getElementById('cineSkip')?.click(); document.getElementById('cineClose')?.click();`); await b.sleep(800);
+  await click('#privOk'); await b.sleep(300);
   await shot('09-result-legacy');
+  await b.evaluate(`document.querySelector('#resultCard .cmp').scrollIntoView({block:'center'})`); await b.sleep(300); await shot('09c-compare-slider', false);
+  await click('#btnReplay'); await b.sleep(2600); await shot('09d-replay-map', false);
+  await b.sleep(5200); await shot('09e-replay-later', false);
+  await click('#cineSkip'); await b.sleep(400); await shot('09f-replay-end', false); await click('#cineClose');
   const legacy = await b.evaluate(`return document.getElementById('legacy').toDataURL('image/png')`);
   if (!ONLY || 'legacy-card'.includes(ONLY)) writeFileSync(join(OUT, '10-legacy-card.png'), Buffer.from(legacy.split(',')[1], 'base64'));
   await click('#n-history'); await b.sleep(400); await shot('11-journey');
@@ -95,7 +102,9 @@ try {
   await clickIf('[data-eyesres="cap|picked"]'); await clickIf('[data-eyesres="bag|picked"]');
   await b.evaluate(`document.querySelector('[data-zero="bag"]').click(); document.querySelector('input[name=fire][value=none]').click(); document.querySelector('input[name=canister][value=none]').click(); document.getElementById('revAfter').click();`);
   await b.sleep(200); await clickIf('[data-eyesres="bag|picked"]');
-  await click('#toS4'); await b.sleep(2500); await shot('21-result-full-guardian');
+  await click('#toS4'); await b.sleep(2500);
+  await b.evaluate(`document.getElementById('cineSkip')?.click(); document.getElementById('cineClose')?.click();`); await b.sleep(600);
+  await b.evaluate(`window.scrollTo(0,0)`); await shot('21-result-full-guardian');
   // Arabic
   await click('#btnLang'); await click('#n-home'); await b.sleep(400); await shot('22-ar-home', false);
   await click('#btnChallenge'); await b.sleep(300); await shot('23-ar-challenge', false); await click('[data-ch=close]');
@@ -106,16 +115,16 @@ try {
   await click('#s2 #backS1'); await click('#s1 [data-cancel]'); await click('#btnLang'); await click('#n-home');
 
   // Layout: no horizontal overflow at the widths in the brief
-  for (const w of [320, 375, 390, 768, 1280]) {
+  for (const w of [320, 360, 375, 390, 768, 1024, 1280, 1440]) {
     await R.t(`No horizontal overflow at ${w}px (home, mission map, survey, result)`, async () => {
       await size(w, w < 700 ? 800 : 900);
       const out = [];
       await click('#n-home'); out.push(['home', await overflow()]);
-      if (w === 320 || w === 1280) await shot(`w${w}-home`);
+      if ([360, 390, 768, 1024, 1440].includes(w)) await shot(`w${w}-home`);
       await click('#btnStart'); out.push(['survey', await overflow()]);
       await b.evaluate(`document.getElementById('revBefore').click()`); await photo('input[data-photo=before]');
       await click('#toS2'); out.push(['map', await overflow()]);
-      if (w === 320 || w === 1280) await shot(`w${w}-map`);
+      if ([360, 390, 768, 1024, 1440].includes(w)) await shot(`w${w}-map`);
       await click('[data-mk=cooking]'); out.push(['area', await overflow()]);
       await click('[data-areaback]'); await click('#s2 #backS1'); await click('#s1 [data-cancel]');
       await click('#n-history'); await b.sleep(300); await click('[data-view]'); await b.sleep(800); out.push(['result', await overflow()]);
@@ -123,10 +132,13 @@ try {
       assert(!bad.length, JSON.stringify(bad));
     });
   }
-  for (const w of [320, 390, 1280]) {
-    await R.t(`Arabic (right-to-left): no horizontal overflow at ${w}px (home, challenge, mission)`, async () => {
+  for (const w of [320, 360, 390, 768, 1024, 1440]) {
+    await R.t(`Arabic (right-to-left): no horizontal overflow at ${w}px (home, challenge, mission, result)`, async () => {
       await size(w, w < 700 ? 800 : 900); await click('#btnLang'); const out = [];
       await click('#n-home'); out.push(['home', await overflow()]);
+      if ([390, 1440].includes(w)) await shot(`w${w}-ar-home`);
+      await click('#n-history'); await b.sleep(300); await click('[data-view]'); await b.sleep(800); out.push(['result', await overflow()]);
+      await click('#n-home');
       await click('#btnChallenge'); out.push(['challenge', await overflow()]); await click('[data-ch=close]');
       await click('#btnStart'); out.push(['survey', await overflow()]);
       await photo('input[data-photo=before]'); out.push(['hazard', await overflow()]);
