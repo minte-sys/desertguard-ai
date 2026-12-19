@@ -3,10 +3,11 @@
   'use strict';
   const CFG = DG.CFG;
   const $ = id => document.getElementById(id);
+  const T = (k, v) => DGI18n.T(k, v);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmtDate = iso => { try { return new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } };
   const newId = p => p + '-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
-  const FORECAST = { lat: 23.00, lon: 54.06, name: 'Tal Moreeb area (approx. 23.00 N, 54.06 E)' };
+  const FORECAST = CFG.forecastPoint;
 
   let cur = null;          // inspection in progress
   let viewing = null;      // finished record being shown
@@ -16,7 +17,8 @@
   let activeArea = null;   // mission stop whose task panel is open (step 2)
   let justDone = null;     // mission stop just completed (for the stamp animation)
   let ramlEvent = null;    // last recorded action Raml reacts to
-  let windNow = null;      // { level, stale } from the last forecast shown
+  let windNow = null;
+  let windDirNow = null;  // { fromDeg, towardDeg, from, toward, stale, ... } for the current forecast hour      // { level, stale } from the last forecast shown
   let currentView = 'home';
   const ic = (n, c) => DGArt.icon(n, c);
   const REDUCED = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -34,9 +36,9 @@
   }
   /* ---------------- navigation ---------------- */
   function go(view) {
-    ['home', 'check', 'reports', 'history'].forEach(v => {
+    ['home', 'check', 'reports', 'history', 'challenge'].forEach(v => {
       $('v-' + v).hidden = v !== view;
-      $('n-' + v).setAttribute('aria-current', v === view ? 'page' : 'false');
+      const n = $('n-' + v); if (n) n.setAttribute('aria-current', v === view ? 'page' : 'false');
     });
     if (view === 'home') renderHome();
     if (view === 'reports') renderReports();
@@ -52,6 +54,8 @@
     if (n !== 2) activeArea = null;
     if (n === 2) renderAreas();
     if (n === 3) { renderAfterRef(); renderScene(); }
+    const hz = $('hazardCard'), slot = document.querySelector(`[data-hzslot="${n}"]`); if (hz && slot && hz.parentNode !== slot) slot.appendChild(hz);
+    if (window.DGStages) DGStages.renderAll();
     updateRaml();
     window.scrollTo(0, 0);
   }
@@ -72,7 +76,8 @@
       before: DG.cleanCounts({}), after: DG.cleanCounts({}),
       reviewedBefore: false, reviewedAfter: false, areas: {}, fire: null, canister: null,
       location: null, locationConsent: false, countingMethod: 'manual',
-      exportedAt: null, sharedAt: null
+      exportedAt: null, sharedAt: null,
+      mode: 'full', stages: {}, finds: [], appVersion: '0.7'
     };
   }
 
@@ -91,7 +96,7 @@
     $('locStatus').textContent = cur.location ? 'Location: ' + cur.location.label : 'No location yet.';
     ['s1Block', 's2Block', 's3Block'].forEach(b => showBlock(b, null));
     $('btnDownload').disabled = true; $('btnShare').disabled = true; recordReady = false; $('aiOut').textContent = ''; $('privOk').checked = false;
-    renderCats('before'); renderCats('after'); renderAreas();
+    DGStagesExtra.resetForNew(); renderCats('before'); renderCats('after'); renderAreas(); DGStages.renderAll();
     go('check'); step(Math.min(cur.step || 1, 3));
   }
 
@@ -159,6 +164,7 @@
     cur.photos[which] = ph.ok ? ph : null;
     setPhotoUI(which, ph); saveDraft();
     if (which === 'before') renderAfterRef();
+    if (window.DGStagesExtra) DGStagesExtra.renderHazard();
   }
   /** Step 3: show the before photo as a framing reference for a comparable after photo. */
   function renderAfterRef() {
@@ -206,7 +212,7 @@
     $('pAfterMsg').textContent = 'Opening photo…';
     const res = await loadPhoto(new File([blob], 'after.jpg', { type: 'image/jpeg', lastModified: Date.now() }));
     cur.photos.after = res.ok ? res : null;
-    setPhotoUI('after', res); saveDraft();
+    setPhotoUI('after', res); saveDraft(); if (window.DGStagesExtra) DGStagesExtra.renderHazard();
   }
 
   /* ---------------- counts ---------------- */
@@ -232,7 +238,7 @@
   }
   function renderCats(which) {
     const el = $(which === 'before' ? 'catsBefore' : 'catsAfter');
-    const ai = new Set(((cur && cur.aiConfirmed) || []).map(x => x.category));
+    const ai = new Set(((cur && cur.aiConfirmed) || []).map(x => x.category).concat(((cur && cur.ai && cur.ai.suggestions) || []).filter(x => x.state === 'accepted' || x.state === 'corrected').map(x => x.cat)));
     el.innerHTML = CFG.categories.map(c => {
       const hi = c.weight >= HIGH, v = cur[which][c.id];
       return `<div class="cat ${hi ? 'hi' : ''} ${v ? 'has' : ''}" data-cat="${which}:${c.id}"><span class="cat-ic">${ic(c.id)}</span>
@@ -247,13 +253,17 @@
   }
   function bump(which, id, d) {
     const prev = cur[which][id] || 0;
-    const v = Math.max(0, Math.min(999, prev + d));
+    let v = Math.max(0, Math.min(999, prev + d));
+    // a "before" count can't go below the markers placed on the photo for that type (hazard view)
+    const mk = which === 'before' && cur.markers ? cur.markers.filter(m => m.cat === id).length : 0;
+    if (v < mk) { v = mk; if (prev === mk) toast(T('hv_minMarkers', { n: mk })); }
     cur[which][id] = v; const out = $(which + '_' + id); out.textContent = v; renderChi(which); saveDraft();
     if (v !== prev) { out.classList.remove('pop'); void out.offsetWidth; out.classList.add('pop'); }
     const row = document.querySelector(`[data-cat="${which}:${id}"]`); if (row) row.classList.toggle('has', v > 0);
     if (which === 'before' && v > prev) ramlEvent = { type: 'add', cat: id };
     if (which === 'after' && v === 0 && prev > 0) ramlEvent = { type: 'cleared', cat: id };
     if (which === 'after') renderScene();
+    if (window.DGStagesExtra && (which === 'after' || mk)) { DGStagesExtra.renderHazard(); if (which === 'after') DGStagesExtra.renderEyes(); }
     updateRaml();
   }
 
@@ -295,7 +305,9 @@
     if (justDone && !REDUCED()) walker = { along: justDone };
     else if (justDone) walker = { at: DGArt.MAP_POS[justDone] };
     else { const k = next ? order.indexOf(next) : order.length; walker = { at: k <= 0 ? DGArt.MAP_START : DGArt.MAP_POS[order[k - 1]] }; }
-    $('missionMap').innerHTML = DGArt.mapArt(order, new Set([...doneSet].filter(id => id !== justDone)), walker) + mk;
+    const extra = window.DGStages ? DGStages.mapExtra(cur) : null;
+    $('missionMap').classList.toggle('expanded', !!extra);
+    $('missionMap').innerHTML = `<div class="map-inner">${DGArt.mapArt(order, new Set([...doneSet].filter(id => id !== justDone)), walker) + mk}</div>` + (extra ? extra.html : '');
     if (justDone) { const id = justDone; requestAnimationFrame(() => requestAnimationFrame(() => { const t = document.querySelector(`[data-trail="${id}"]`); if (t) t.classList.add('on'); })); justDone = null; }
   }
   function renderAreas() {
@@ -323,6 +335,7 @@
       </div>`;
     }).join('');
     $('mapCard').hidden = !!activeArea; $('s2Nav').hidden = !!activeArea;
+    if (window.DGStages) { DGStages.renderFifth(); DGStages.renderLift(); }
     areaProgress();
   }
   function openArea(id) {
@@ -339,30 +352,13 @@
   function closeArea() { const id = activeArea; activeArea = null; renderAreas(); updateRaml(); const m = id && document.querySelector(`[data-mk="${id}"]`); if (m) m.focus(); }
 
   /* ---------------- AI suggestions (beta) ---------------- */
-  let aiPending = null;
   async function runAi() {
     const out = $('aiOut');
     if (!cur || !cur.photos.before || !cur.photos.before.ok) { out.textContent = 'Add the "before" photo first.'; return; }
     out.textContent = 'Looking at the photo… (first use downloads about 5 MB and needs signal)';
     const r = await DGDetect.suggest(cur.photos.before.dataUrl);
-    if (!r.ok) { out.textContent = r.error; return; }
-    aiPending = r;
-    if (!r.groups.length) { out.textContent = 'The model found none of the objects it knows (bottles, cups, wine glasses, some foods). Count manually.'; return; }
-    const catName = id => CFG.categories.find(c => c.id === id).en;
-    out.innerHTML = '<p>The model found these objects. For each one, choose the waste category, or “not litter”. Nothing is added until you confirm.</p>' +
-      r.groups.map((g, i) => `<div class="ai-row"><b>${g.n} × “${esc(g.raw)}”</b> <span class="fine">(confidence up to ${Math.round(g.maxConf * 100)}%. ${esc(g.note)})</span>
-        <br><select data-aicat="${i}" aria-label="Category for ${esc(g.raw)}"><option value="">Not litter / ignore</option>${g.options.map(o => `<option value="${o}">${esc(catName(o))}</option>`).join('')}</select>
-        <input type="number" min="0" max="${g.n}" step="1" value="${g.n}" data-ain="${i}" aria-label="How many are litter" style="width:5em"></div>`).join('') +
-      '<button type="button" class="linkbtn" id="aiApply">Add my confirmed choices</button>';
-    $('aiApply').addEventListener('click', () => {
-      const confirmed = aiPending.groups.map((g, i) => ({ category: document.querySelector(`[data-aicat="${i}"]`).value, n: parseInt(document.querySelector(`[data-ain="${i}"]`).value, 10) }));
-      const before = DGDetect.applyConfirmed(cur.before, confirmed);
-      const used = confirmed.some(c => c.category && c.n > 0);
-      cur.before = before;
-      if (used) { cur.countingMethod = 'ai_assisted'; cur.aiModel = aiPending.model; cur.aiConfirmed = confirmed.filter(c => c.category && c.n > 0); }
-      renderCats('before'); saveDraft();
-      out.textContent = used ? 'Added your confirmed choices (counts are raised, never lowered). Check every category yourself; the model cannot see most desert litter.' : 'Nothing added.';
-    });
+    out.textContent = r.ok ? (r.groups.length ? '' : 'The model found none of the objects it knows (bottles, cups, wine glasses, some foods). Count manually, and use the blind-spot checklist below.') : r.error;
+    DGStagesExtra.onAiResult(r);
   }
 
   /* ---------------- step guards ---------------- */
@@ -379,7 +375,48 @@
     if (!cur.fire) r.push('Answer the fire and coals question.');
     if (!cur.canister) r.push('Answer the gas canister question.');
     if (!cur.reviewedAfter) r.push('Tick the box to confirm you recorded anything still on the ground.');
+    const un = DG.eyesCompare(cur).filter(x => x.needs && !x.resolved).length;
+    if (cur.eyes && cur.eyes.done && !cur.eyes.solo && !cur.eyes.skipped && un) r.push(T('e_unresolvedN', { n: un }));
     return r;
+  }
+
+  function enterS3() {
+    // "after" counts start from "before" counts unless the user already edited them
+    if (!cur.afterInitialised) { cur.after = Object.assign({}, cur.before); cur.afterInitialised = true; renderCats('after'); }
+    step(3);
+  }
+
+  /** How the Second Pair of Eyes went, for the record (never adds counts). */
+  function eyesSummary(insp) {
+    const e = insp && insp.eyes;
+    if (!e || !e.done) return { kind: 'none' };
+    if (e.skipped) return { kind: 'skipped' };
+    if (e.solo) return { kind: 'solo' };
+    const c = DG.eyesCompare(insp);
+    return { kind: 'group', differences: c.filter(x => !x.agree).length, unresolved: c.filter(x => x.needs && !x.resolved).length, seconds: e.seconds || null };
+  }
+  /** v0.7 record section: inspection level, baseline vs found later, extra stages, second check, AI. */
+  function guardianHtml(rec) {
+    const lv = rec.level || DG.inspectionLevel(rec), x = rec.extra || DG.extraSummary(rec);
+    const lvName = T(lv === 'quick' ? 'lv_badgeQuick' : lv === 'full' ? 'lv_badgeFull' : 'lv_badgeStd');
+    const rows = [[T('r_level'), lvName]];
+    rows.push([T('r_baseline'), `${rec.itemsBefore} → ${rec.itemsAfter} · CHI ${rec.chiBefore} → ${rec.chiAfter}`]);
+    if (x.found) rows.push([T('r_extra'), T('r_extraLine', { n: x.found, p: x.pickedUp, s: x.stillThere })]);
+    if (x.found) rows.push([T('r_final'), `${x.finalItems} · CHI ${x.finalChi}`]);
+    if (lv === 'full') {
+      const f = rec.stages && rec.stages.fifth, fst = DG.stageState(rec, 'fifth');
+      const st = [];
+      if (DG.stageState(rec, 'lift')) st.push(T('r_liftDone'));
+      if (fst === 'done') st.push(T('r_fifthDone')); else if (fst === 'skipped') st.push(T('r_fifthSkip', { why: DGI18n.TX(f.reason) }));
+      if (st.length) rows.push([T('r_stages'), st.join(' · ')]);
+    }
+    const es = rec.eyesSummary || eyesSummary(rec);
+    rows.push([T('e_title'), es.kind === 'group' ? T('r_eyesGroup', { n: es.differences, u: es.unresolved }) : es.kind === 'solo' ? T('r_eyesSolo') + ' · ' + T('e_reportSingle') : T('e_reportSingle')]);
+    const ai = rec.aiSummary || DG.aiSummary(rec.ai);
+    if (ai) rows.push(['AI', T('ai_summary', { s: ai.suggested, a: ai.accepted, r: ai.rejected, c: ai.corrected, h: ai.humanAdded, hh: ai.humanHigh })]);
+    else if (rec.ai && rec.ai.blindChecked && rec.ai.blindChecked.length) rows.push(['AI', T('ai_bCount', { n: rec.ai.blindChecked.length, t: CFG.aiBlindSpots.length })]);
+    return `<div class="guardian-sum"><span class="lv-badge ${lv}">${esc(lvName)}</span><dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+      ${x.found ? `<p class="fine">${esc(T('r_noBaseline'))}</p>` : ''}</div>`;
   }
 
   /* ---------------- finish ---------------- */
@@ -392,7 +429,9 @@
       chiBefore: chiB, chiAfter: chiA, itemsBefore: nB, itemsAfter: nA,
       chiReduction: DG.reduction(chiB, chiA), itemReduction: DG.reduction(nB, nA),
       safety: res.safety, evidence: DG.evidenceSummary(cur),
-      areasChecked: CFG.areas.filter(a => DG.areaState(cur, a.id)).length, configVersion: CFG.version
+      areasChecked: CFG.areas.filter(a => DG.areaState(cur, a.id)).length, configVersion: CFG.version,
+      level: DG.inspectionLevel(cur), extra: DG.extraSummary(cur), aiSummary: DG.aiSummary(cur.ai), eyesSummary: eyesSummary(cur),
+      markersCount: (cur.markers || []).length
     });
     const saved = await DGStore.put('inspections', rec);
     if (!saved.ok) toast(saved.error);
@@ -409,13 +448,15 @@
     const rem = rec.remaining || [], hiLeft = rem.filter(x => x.weight >= HIGH).reduce((a, x) => a + x.count, 0);
     const scale = Math.max(rec.chiBefore, rec.chiAfter, 1);
     const outcomeIc = { complete: 'check', waste_remains: 'alert', incomplete: 'alert' }[rec.status];
-    let html = `<div class="outcome ${rec.status}">${ic(outcomeIc)}<div><span class="vh">Result: </span><b>${esc(DG.STATUS_TEXT[rec.status])}</b>${rec.demo ? ' <span class="pill demo">DEMO</span>' : ''}</div></div>
+    const quick = rec.mode === 'quick', statusText = quick && rec.status === 'complete' ? T('lv_quickDone') : DG.STATUS_TEXT[rec.status];
+    let html = `<div class="outcome ${rec.status}">${ic(outcomeIc)}<div><span class="vh">Result: </span><b>${esc(statusText)}</b>${rec.demo ? ' <span class="pill demo">DEMO</span>' : ''}</div></div>
       <div class="chi-panel"><span class="eyebrow">Camel Hazard Index</span>
         <div class="chi-row"><span>Before</span><span class="track"><span class="fill b" style="display:block;width:${(rec.chiBefore / scale * 100).toFixed(2)}%"></span></span><b>${rec.chiBefore}</b></div>
         <div class="chi-row"><span>After</span><span class="track"><span class="fill a" style="display:block;width:${(rec.chiAfter / scale * 100).toFixed(2)}%"></span></span><b>${rec.chiAfter}</b></div>
         <div class="facts"><div><b>${sign(r.abs)}</b><span>CHI change</span></div><div><b>${esc(DG.pctText(r))}</b><span>CHI reduction</span></div>
           <div><b>${rec.itemsBefore} → ${rec.itemsAfter}</b><span>items recorded</span></div><div><b>${hiLeft}</b><span>high-priority items left (bags, rope, glass)</span></div></div>
         <p class="chi-note">The CHI is a provisional hazard prioritisation index built from your counts and fixed weights. It is not a scientific prediction of animal injury or death, and a reduction does not stand for any number of camels.</p></div>
+      ${guardianHtml(rec)}
       <dl class="kv"><dt>Camel Hazard Index</dt><dd>${rec.chiBefore} → ${rec.chiAfter} (${sign(r.abs)}, ${DG.pctText(r)})</dd>
       <dt>Items recorded</dt><dd>${rec.itemsBefore} → ${rec.itemsAfter} (${sign(ir.abs)}, ${DG.pctText(ir)})</dd>
       <dt>Inspection</dt><dd>Reported by the user</dd>
@@ -428,9 +469,10 @@
     if (rec.status === 'incomplete') html += '<p><b>Missing evidence:</b></p><ul>' + rec.reasons.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
     if (rec.status === 'complete') html += '<p class="muted">This means no waste was recorded in this inspection. It is not proof that the whole site is clean.</p>';
     if (rec.status !== 'complete') html += '<p class="fine">A Desert Legacy Card is given only for a complete inspection with nothing left recorded and no safety hazard.</p>';
+    if (quick && rec.status === 'complete') html += `<p class="fine">${esc(T('lv_quickNoCard'))}</p>`;
     if (savedNote) html += `<p class="fine">${esc(savedNote)}</p>`;
     $('resultCard').innerHTML = html;
-    $('recordTitle').textContent = rec.status === 'complete' ? 'Campsite Cleanup Record' : 'Inspection summary (not a cleanup record)';
+    $('recordTitle').textContent = rec.status === 'complete' ? (quick ? T('lv_quickTitle') : 'Campsite Cleanup Record') : 'Inspection summary (not a cleanup record)';
     $('btnDownload').disabled = true; $('btnShare').disabled = true; $('recordState').textContent = 'Preparing record…'; $('privOk').checked = false;
     // Desert Legacy Card: only for a complete inspection; every fact comes from DGLegacy.legacyData(rec).
     const L = DGLegacy.legacyData(rec), lc = $('legacyCard');
@@ -470,7 +512,7 @@
     g.fillStyle = '#FBF5EA'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#243D32'; g.fillRect(0, 0, W, 110);
     g.fillStyle = '#fff'; g.font = 'bold 40px system-ui,sans-serif';
-    g.fillText(rec.status === 'complete' ? 'Campsite Cleanup Record' : 'Inspection summary', 40, 62);
+    g.fillText(rec.status === 'complete' ? (rec.mode === 'quick' ? 'Quick Check record' : 'Campsite Cleanup Record') : 'Inspection summary', 40, 62);
     g.font = '20px system-ui,sans-serif'; g.fillText('DesertGuard AI · prototype · not an official certificate', 40, 94);
     const col = { complete: '#1E6B45', waste_remains: '#7A4F00', incomplete: '#A3271D' }[rec.status];
     g.fillStyle = col; g.fillRect(0, 110, W, 56);
@@ -494,7 +536,9 @@
     line('Camel Hazard Index', `${rec.chiBefore} → ${rec.chiAfter}  (${sg(rec.chiReduction.abs)}, ${pct(rec.chiReduction)})`);
     line('Items recorded', `${rec.itemsBefore} → ${rec.itemsAfter}  (${sg(rec.itemReduction.abs)}, ${pct(rec.itemReduction)})`);
     line('Photo evidence', `before ${ev.beforePhoto ? 'yes' : 'no'} · after ${ev.afterPhoto ? 'yes' : 'no'} · areas ${ev.areasPhotographed}/${ev.areasTotal} photographed${ev.areasNotApplicable ? `, ${ev.areasNotApplicable} n/a` : ''}`);
-    line('Inspection', `reported by the user · categories reviewed ${rec.reviewedBefore && rec.reviewedAfter ? 'yes' : 'no'}`);
+    const lvl = rec.level || DG.inspectionLevel(rec), xs = rec.extra || DG.extraSummary(rec), es = rec.eyesSummary || eyesSummary(rec);
+    line('Inspection', `${{ quick: 'Quick Check', full: 'Full Guardian Mission', standard: 'Four-stop mission' }[lvl]} · ${es.kind === 'group' ? 'checked again by a 2nd person' : 'single person'} · self-reported`);
+    if (xs.found) line('Found later (not in CHI)', `${xs.found} items: ${xs.pickedUp} picked up, ${xs.stillThere} still there`);
     line('Safety hazards', safety.length ? 'STILL PRESENT: ' + safety.map(h => h.en).join(', ') : (rec.fire && rec.canister ? 'none reported' : 'not answered'));
     line('Counting method', ev.aiAssisted ? 'manual + AI (COCO-SSD beta), user-confirmed' : 'manual (entered by the user)');
     // counts table
@@ -600,7 +644,7 @@
     placeRaml();
     const insp = currentView === 'check' ? (cur && !(viewing && cur.step === 4) ? cur : viewing) : null;
     const st = currentView === 'check' ? (viewing && !cur ? 4 : (cur && cur.step) || 1) : null;
-    const m = DGRaml.say({ view: currentView, step: st, insp, event: ramlEvent, activeArea, wind: windNow, hasDraft: !$('btnResume').hidden });
+    const m = DGRaml.say({ view: currentView, step: st, insp, event: ramlEvent, activeArea, wind: windNow, hasDraft: !$('btnResume').hidden, T, lang: DGI18n.lang });
     el.hidden = false;
     el.classList.toggle('alert', m.mood === 'alert');
     $('ramlArt').innerHTML = DGArt.raml(m.mood);
@@ -671,8 +715,13 @@
     if (!list.length) return toast('No real checkouts to export (demo examples are excluded).');
     const head = ['inspection_id', 'is_demo', 'finished', 'status', 'location', 'chi_before', 'chi_after', 'chi_reduction', 'chi_reduction_pct', 'items_before', 'items_after', 'areas_checked', 'fire', 'counting_method', 'config_version']
       .concat(CFG.categories.map(c => 'before_' + c.id), CFG.categories.map(c => 'after_' + c.id));
-    const rows = [head].concat(list.map(r => [r.id, r.demo ? 'DEMO (fictional)' : 'no', r.finished, r.status, r.location && r.location.label, r.chiBefore, r.chiAfter, r.chiReduction.abs, r.chiReduction.pct, r.itemsBefore, r.itemsAfter, r.areasChecked, r.fire, r.countingMethod, r.configVersion]
-      .concat(CFG.categories.map(c => r.before[c.id]), CFG.categories.map(c => r.after[c.id]))));
+    head.push('inspection_level', 'found_later_items', 'found_later_picked_up', 'found_later_still_there', 'final_items_on_ground', 'final_chi', 'last_lift', 'downwind_stop', 'downwind_skip_reason', 'second_check', 'second_check_unresolved', 'ai_suggested', 'ai_accepted', 'ai_rejected', 'ai_corrected', 'human_added_blind_spots', 'hazard_markers');
+    const rows = [head].concat(list.map(r => { const x = r.extra || DG.extraSummary(r), es = r.eyesSummary || eyesSummary(r), ai = r.aiSummary || DG.aiSummary(r.ai) || {};
+      return [r.id, r.demo ? 'DEMO (fictional)' : 'no', r.finished, r.status, r.location && r.location.label, r.chiBefore, r.chiAfter, r.chiReduction.abs, r.chiReduction.pct, r.itemsBefore, r.itemsAfter, r.areasChecked, r.fire, r.countingMethod, r.configVersion]
+      .concat(CFG.categories.map(c => r.before[c.id]), CFG.categories.map(c => r.after[c.id]),
+        [r.level || DG.inspectionLevel(r), x.found, x.pickedUp, x.stillThere, x.finalItems, x.finalChi, DG.stageState(r, 'lift') || '', DG.stageState(r, 'fifth') || '', (r.stages && r.stages.fifth && r.stages.fifth.reason) || '',
+         es.kind, es.unresolved == null ? '' : es.unresolved, ai.suggested == null ? '' : ai.suggested, ai.accepted == null ? '' : ai.accepted, ai.rejected == null ? '' : ai.rejected, ai.corrected == null ? '' : ai.corrected,
+         r.ai && r.ai.humanAdded ? DG.totalItems(r.ai.humanAdded) : 0, r.markersCount || (r.markers || []).length]); }));
     download('desertguard-checkouts.csv', DG.toCSV(rows), 'text/csv');
     const now = new Date().toISOString(); for (const r of list) { if (r.demo) continue; r.exportedAt = now; const s = await DGStore.put('inspections', r); if (!s.ok) toast(s.error); }
     renderHistory();
@@ -728,7 +777,7 @@
     if (!navigator.onLine) { if (!saved) $('windBody').innerHTML = '<p>No forecast saved yet and you are offline. Whatever the wind, keep bags closed and inside your car.</p>'; return; }
     if (saved && !force && !DG.isStale(saved.value.fetchedAt, Date.now())) return;
     try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${FORECAST.lat}&longitude=${FORECAST.lon}&hourly=wind_speed_10m,wind_gusts_10m&forecast_days=2&timezone=Asia%2FDubai&wind_speed_unit=kmh`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${FORECAST.lat}&longitude=${FORECAST.lon}&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m&forecast_days=2&timezone=Asia%2FDubai&wind_speed_unit=kmh`;
       const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
       const res = await fetch(url, { signal: ctl.signal }); clearTimeout(t);
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -758,6 +807,9 @@
       <svg class="drift ${lvl}" viewBox="0 0 360 46" aria-hidden="true"><path d="M0 40 C90 30 180 36 270 32 C310 30 340 34 360 33" fill="none" stroke="#C29A62" stroke-width="2"/><g class="bag"><path d="M-8 -6 H8 L7 8 H-7 Z M-4 -6 V-9 A4 4 0 0 1 4 -9 V-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></g></svg>
       <p class="fine">Animation: an untied bag drifting, for illustration only, not a simulation of litter movement.</p>
       <p class="fine">Forecast for ${esc(w.place || FORECAST.name)} from Open-Meteo, retrieved ${fmtDate(w.fetchedAt)}. Levels (20 and 40 km/h gusts) are provisional, not validated for litter. Nobody is alerted automatically.${note ? ' ' + esc(note) : ''}</p>`;
+    const cw = DG.savedCurrentWind(w, Date.now());
+    windDirNow = cw ? Object.assign(cw, { stale: stale && !live, place: w.place || FORECAST.name, fetchedAt: w.fetchedAt }) : null;
+    if (cw) $('windBody').insertAdjacentHTML('afterbegin', `<p class="wind-dir">${DGArt2.compass(cw.towardDeg, 'mini')}<span>${T('windNow', { from: T('dir_' + cw.from), toward: T('dir_' + cw.toward) })}${cw.speed != null ? ` · ${cw.speed} km/h` : ''}${stale && !live ? ` <span class="badge stale">${T('mayBeOld')}</span>` : ''}</span></p>`);
   }
 
   /* ---------------- network ---------------- */
@@ -803,14 +855,10 @@
       if (t.dataset.delinsp) { e.preventDefault(); if (t.dataset.confirm === '1') { await DGStore.del('inspections', t.dataset.delinsp); renderHistory(); } else { t.dataset.confirm = '1'; t.textContent = 'Tap again to delete'; } }
       if (t.dataset.delrep) { e.preventDefault(); if (t.dataset.confirm === '1') { await DGStore.del('reports', t.dataset.delrep); renderReports(); } else { t.dataset.confirm = '1'; t.textContent = 'Tap again to delete'; } }
     });
-    $('toS2').addEventListener('click', () => { const r = reasonsS1(); showBlock('s1Block', r); if (!r.length) { renderAreas(); step(2); } });
+    $('toS2').addEventListener('click', () => { const r = reasonsS1(); showBlock('s1Block', r); if (!r.length) { if (cur.mode === 'quick') enterS3(); else { renderAreas(); step(2); } } });
     $('toS3').addEventListener('click', () => {
-      const r = reasonsS2(); showBlock('s2Block', r);
-      if (!r.length) {
-        // "after" counts start from "before" counts unless the user already edited them
-        if (!cur.afterInitialised) { cur.after = Object.assign({}, cur.before); cur.afterInitialised = true; renderCats('after'); }
-        step(3);
-      }
+      const r = reasonsS2().concat(DGStages.reasonsS2()); showBlock('s2Block', r);
+      if (!r.length) enterS3();
     });
     $('toS4').addEventListener('click', () => {
       const r = reasonsS3();
@@ -824,7 +872,8 @@
     });
     $('btnAi').addEventListener('click', runAi);
     $('backS1').addEventListener('click', () => step(1));
-    $('backS2').addEventListener('click', () => step(2));
+    $('backS2').addEventListener('click', () => step(cur && cur.mode === 'quick' ? 1 : 2));
+    DGStages.bind(); DGStagesExtra.bind();
     $('btnHome').addEventListener('click', () => { viewing = null; go('home'); });
     $('btnDownload').addEventListener('click', downloadRecord);
     $('btnShare').addEventListener('click', shareRecord);
@@ -854,6 +903,15 @@
     $('windIc').innerHTML = ic('wind');
     $('ramlMin').innerHTML = ic('minus');
     document.querySelectorAll('[data-icon]').forEach(el => { el.outerHTML = ic(el.dataset.icon); });
+    DGI18n.apply();
+    $('chOpenArt').innerHTML = DGArt2.sceneSvg(DGArt2.SCENES[0]);
+    window.__dgGoChallenge = () => go('challenge');
+    window.__dgGoHome = () => go('home');
+    window.__dgStartMission = () => { $('btnStart').click(); };
+    DGChallenge.bind();
+    $('btnChallenge').addEventListener('click', () => DGChallenge.open());
+    $('btnLang').addEventListener('click', () => DGI18n.setLang(DGI18n.lang === 'ar' ? 'en' : 'ar'));
+    document.addEventListener('dg:lang', () => { if (cur && currentView === 'check' && window.DGStages) { DGStages.renderAll(); renderMap(); } loadWind(false); });
     applyRamlPref();
     bind(); netBadge();
     const mode = await DGStore.open();
@@ -871,5 +929,7 @@
   // Test hook (read-only helpers for automated acceptance tests)
   window.__dg = { exportButtons, get cur() { return cur; }, get viewing() { return viewing; }, get recordReady() { return recordReady; }, get legacyReady() { return legacyReady; },
                   get activeArea() { return activeArea; }, openIntro, closeIntro, finish, startCheck, step, loadPhoto, onPhotoInput, bump, openArea, confirmArea, updateRaml, renderWind };
+  window.__dgApp = { get cur() { return cur; }, saveDraft, renderMap, updateRaml, showBlock, gps, fmtDate, toast, buzz, renderCats,
+                     setEvent(e) { ramlEvent = e; }, get windDirNow() { return windDirNow; }, get activeArea() { return activeArea; }, get viewing() { return viewing; } };
   init();
 })();

@@ -1,5 +1,11 @@
 # Testing and evaluation
 
+## Run of 19 Dec 2026 (v0.7 Full Guardian Mission)
+- Unit: `node --test tests/logic.test.js tests/raml.test.js tests/guardian.test.js` → 52 passed, 0 failed. New file tests/guardian.test.js (15): wind compass points incl. the 22.5° boundary, from/toward, current hour by UAE time, missing or out-of-range forecast, offline re-pick; finds never double count and never inflate the reduction; Quick/Full/standard levels; Last Lift and fifth stop rules (skip needs a reason); second check compared not added and unresolved blocks; challenge hit/score incl. duplicates and neighbours; AI summary only from user actions.
+- Browser: `node tests/browser-acceptance.mjs` → 59 passed (four-stop rules, unchanged). `node tests/guardian-browser.mjs` → 28 passed, 0 failed.
+- Layout: `node tests/screenshots.mjs` → 10 passed, incl. Arabic right-to-left at 320/390/1280 px. Screenshots 06b, 06c and 14–25 in docs/screenshots/.
+- Not tested: real AI model (CDN blocked here; a labelled stub was used for accept/reject/correct), live forecast and "forecast for my location" (Open-Meteo blocked here), real phones, real users of the v0.7 features, native-speaker Arabic review.
+
 ## Run of 19 Dec 2026 (v0.6 camera line-up guide)
 
 Same environment as before. Headless Chrome uses a fake camera (`--use-fake-device-for-media-stream`, test only).

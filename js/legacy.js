@@ -14,12 +14,15 @@
 
   function legacyData(rec) {
     if (!rec || rec.status !== 'complete') return { eligible: false };
+    // v0.7: a Quick Check never earns the same card as a full mission
+    if (rec.mode === 'quick') return { eligible: false, quick: true };
     const ev = rec.evidence || DGL.evidenceSummary(rec);
     const clean = (rec.itemsBefore || 0) === 0;
     const areas = CFG.areas.map(a => ({ id: a.id, mission: a.mission, en: a.en, state: DGL.areaState(rec, a.id) || (rec.demo ? 'demo' : null) }));
     return {
       eligible: true, demo: !!rec.demo, clean,
-      title: 'Desert Guardian',
+      title: 'Desert Guardian', level: rec.mode === 'full' ? 'Full Guardian Mission' : 'Four-stop mission',
+      extra: rec.mode === 'full' ? DGL.extraSummary(rec) : null,
       subtitle: clean ? 'Found it clean. Left it clean.' : 'Leave only footprints.',
       outcome: DGL.STATUS_TEXT.complete,
       date: fmtDay(rec.finished), ref: rec.id,
@@ -110,17 +113,22 @@
     { id: 'clean', name: 'Clean camp keeper', icon: 'check', how: 'Finish a complete inspection of a camp where nothing was found.' },
     { id: 'fire', name: 'Fire Guardian', icon: 'flame', how: 'Finish a complete inspection after using a fire and putting it fully out.' },
     { id: 'explorer', name: 'Four-stop explorer', icon: 'camera', how: 'Finish a complete inspection with a photo at all four stops (no “not applicable”).' },
-    { id: 'guardian', name: 'Desert Guardian ×3', icon: 'mission', how: 'Finish three complete inspections.' }
+    { id: 'guardian', name: 'Desert Guardian ×3', icon: 'mission', how: 'Finish three complete inspections.' },
+    { id: 'wind', name: 'Wind watcher', icon: 'wind', how: 'Finish a Full Guardian Mission and search the downwind stop (not skipped).' },
+    { id: 'eyes', name: 'Second pair of eyes', icon: 'eye', how: 'Finish a complete inspection that a second person checked again.' }
   ];
   function badges(records) {
-    const done = (records || []).filter(r => r && !r.demo && r.status === 'complete');
+    // Quick Checks are not missions: they never earn badges.
+    const done = (records || []).filter(r => r && !r.demo && r.status === 'complete' && r.mode !== 'quick');
     const photoAll = r => CFG.areas.every(a => DGL.areaState(r, a.id) === 'photo');
     const earned = {
       first: done.length >= 1,
       clean: done.some(r => (r.itemsBefore || 0) === 0),
       fire: done.some(r => r.fire === 'out'),
       explorer: done.some(photoAll),
-      guardian: done.length >= 3
+      guardian: done.length >= 3,
+      wind: done.some(r => r.mode === 'full' && DGL.stageState(r, 'fifth') === 'done'),
+      eyes: done.some(r => r.eyes && r.eyes.done && !r.eyes.solo && !r.eyes.skipped)
     };
     return BADGES.map(b => Object.assign({}, b, { earned: !!earned[b.id] }));
   }

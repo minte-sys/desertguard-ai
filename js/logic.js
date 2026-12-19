@@ -133,18 +133,162 @@
     if (!p.after || !p.after.ok) reasons.push('The "after" photo is missing or could not be opened.');
     if (!insp || !insp.reviewedBefore) reasons.push('The waste categories were not confirmed as reviewed before cleanup.');
     if (!insp || !insp.reviewedAfter) reasons.push('The waste categories were not confirmed as reviewed after cleanup.');
-    const miss = missingAreas(insp).map(a => a.en);
+    const miss = (insp && insp.mode === 'quick') ? [] : missingAreas(insp).map(a => a.en);
     if (miss.length) reasons.push('These areas need a photo, or "not applicable" with a reason: ' + miss.join(', ') + '.');
     for (const s of CFG.safety) if (!insp || !insp[s.id] || !(insp[s.id] in s.options)) reasons.push(`The safety question "${s.en}" was not answered.`);
     for (const k of ['before', 'after']) { const e = validateCounts(insp && insp[k]); if (e.length) reasons.push(`Invalid ${k} counts: ` + e.join(' ')); }
     const safety = safetyHazards(insp);
     if (reasons.length) return { status: 'incomplete', reasons, remaining: remaining(insp && insp.after), safety };
 
-    const rem = remaining(insp.after);
+    // v0.7 Full Guardian stages and second-person check (only for missions that opted in: old records keep old rules)
+    for (const r of extraReasons(insp)) reasons.push(r);
+    if (reasons.length) return { status: 'incomplete', reasons, remaining: remaining(finalCounts(insp)), safety };
+
+    const rem = remaining(finalCounts(insp));
     if (rem.length || safety.length) {
       return { status: 'waste_remains', reasons: safety.map(h => `Safety hazard: ${h.en}.`).concat(rem.map(r => `${r.count} x ${r.en} still recorded.`)), remaining: rem, safety };
     }
-    return { status: 'complete', reasons: [], remaining: [], safety: [] };
+    return { status: 'complete', reasons: [], remaining: [], safety: [], level: inspectionLevel(insp) };
+  }
+
+  /* ---------- v0.7: findings from later stages (Last Lift, Fifth Stop, Second Pair of Eyes) ----------
+   * insp.finds = [{ stage, cat, n, removed }]. A find is an item that was NOT in the before count.
+   * It is kept apart from the baseline so the hazard reduction is never inflated:
+   *   baseline: before -> after   (what you first counted, and how much of it is left)
+   *   extra:    found later, split into picked up / still there
+   *   still on the ground = after + extra still there
+   */
+  const STAGES = ['lift', 'fifth', 'eyes', 'blind'];
+  function cleanFinds(finds) {
+    return (Array.isArray(finds) ? finds : []).filter(f => f && STAGES.includes(f.stage) && WEIGHT[f.cat] != null)
+      .map(f => ({ stage: f.stage, cat: f.cat, n: Math.max(0, Math.floor(Number(f.n) || 0)), removed: f.removed !== false })).filter(f => f.n > 0);
+  }
+  /** Set the count for one stage/category/removed bucket (replaces, never adds: tapping twice cannot double count). */
+  function setFind(finds, stage, cat, removed, n) {
+    const out = cleanFinds(finds).filter(f => !(f.stage === stage && f.cat === cat && f.removed === !!removed));
+    n = Math.max(0, Math.floor(Number(n) || 0));
+    if (n > 0 && STAGES.includes(stage) && WEIGHT[cat] != null) out.push({ stage, cat, n, removed: !!removed });
+    return out;
+  }
+  function findsCount(finds, opts) {
+    const o = opts || {}, c = cleanCounts({});
+    for (const f of cleanFinds(finds)) {
+      if (o.stage && f.stage !== o.stage) continue;
+      if (o.removed === true && !f.removed) continue;
+      if (o.removed === false && f.removed) continue;
+      c[f.cat] += f.n;
+    }
+    return c;
+  }
+  function addCounts(a, b) { const x = cleanCounts(a), y = cleanCounts(b), o = {}; for (const k of Object.keys(x)) o[k] = x[k] + y[k]; return o; }
+  /** What is still on the ground at the end: baseline after-counts plus later finds not picked up. */
+  function finalCounts(insp) { return addCounts(insp && insp.after, findsCount(insp && insp.finds, { removed: false })); }
+  function extraSummary(insp) {
+    const all = findsCount(insp && insp.finds), left = findsCount(insp && insp.finds, { removed: false });
+    const byStage = {}; for (const st of STAGES) byStage[st] = totalItems(findsCount(insp && insp.finds, { stage: st }));
+    const fin = finalCounts(insp);
+    return { found: totalItems(all), foundChi: chi(all), stillThere: totalItems(left), pickedUp: totalItems(all) - totalItems(left), byStage,
+             finalItems: totalItems(fin), finalChi: chi(fin) };
+  }
+  /** 'full' (all Guardian stages), 'standard' (four stops; records from before v0.7) or 'quick'. */
+  function inspectionLevel(insp) {
+    if (insp && insp.mode === 'quick') return 'quick';
+    if (insp && insp.mode === 'full') return 'full';
+    return 'standard';
+  }
+  /** Each extra stage is done, or skipped with a reason. Only required in a Full Guardian mission. */
+  function stageState(insp, id) {
+    const s = insp && insp.stages && insp.stages[id];
+    if (!s) return null;
+    if (s.skipped) return s.reason ? 'skipped' : null;
+    if (id === 'lift') { const it = s.items || {}; return CFG.lastLift.items.every(x => it[x.id] === 'checked' || it[x.id] === 'unused') ? 'done' : null; }
+    return s.done ? 'done' : null;
+  }
+  function extraReasons(insp) {
+    const r = [];
+    if (insp && insp.mode === 'full') {
+      if (!stageState(insp, 'lift')) r.push('The Last Lift is not finished: check under each item you packed, or mark it "not used".');
+      if (!stageState(insp, 'fifth')) r.push('The downwind search (fifth stop) is not finished: search it, or skip it with a reason.');
+    }
+    const e = insp && insp.eyes;
+    if (e && e.done && !e.solo && !e.skipped) { const u = eyesCompare(insp).filter(x => x.needs && !x.resolved); if (u.length) r.push('The second check found differences that are not resolved yet: ' + u.map(x => x.en).join(', ') + '.'); }
+    return r;
+  }
+
+  /* ---------- v0.7: Second Pair of Eyes ----------
+   * The second person reports what THEY still see. Counts are compared, never added together.
+   * A category needs reconciling when the second person saw MORE than the first recorded. */
+  function eyesCompare(insp) {
+    const e = (insp && insp.eyes) || {}, seen = cleanCounts(e.counts || {}), mine = finalCounts(insp), res = e.resolved || {};
+    return CFG.eyesLookFor.map(id => {
+      const cat = CFG.categories.find(c => c.id === id), a = mine[id], b = seen[id];
+      const needs = b > a, fewer = b < a;
+      return { id, en: cat.en, weight: cat.weight, first: a, second: b, needs, fewer, agree: a === b, resolved: needs ? !!res[id] : true, resolution: res[id] || null };
+    });
+  }
+
+  /* ---------- v0.7: wind direction ---------- */
+  const CARD8 = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const CARD_EN = { N: 'north', NE: 'north-east', E: 'east', SE: 'south-east', S: 'south', SW: 'south-west', W: 'west', NW: 'north-west' };
+  function normDeg(d) { if (d === null || d === undefined || d === '') return null; d = Number(d); if (!Number.isFinite(d)) return null; return ((d % 360) + 360) % 360; }
+  /** Nearest of 8 compass points. 22.5 belongs to NE (rounded half up). */
+  function cardinal(deg) { const d = normDeg(deg); return d === null ? null : CARD8[Math.round(d / 45) % 8]; }
+  /** Meteorological wind direction is where the wind comes FROM. Rubbish moves TOWARD the opposite side. */
+  function towardDeg(fromDeg) { const d = normDeg(fromDeg); return d === null ? null : (d + 180) % 360; }
+  function windDir(fromDeg, source) {
+    const f = normDeg(fromDeg); if (f === null) return null;
+    const t = towardDeg(f), fc = cardinal(f), tc = cardinal(t);
+    return { fromDeg: Math.round(f), towardDeg: Math.round(t), from: fc, toward: tc, fromEn: CARD_EN[fc], towardEn: CARD_EN[tc], source: source || 'forecast' };
+  }
+  /** Wind for the forecast hour that contains `nowMs` (Open-Meteo hourly times are local, UTC+4). */
+  function currentWind(json, nowMs) {
+    const H = json && json.hourly; if (!H || !Array.isArray(H.time) || !Array.isArray(H.wind_direction_10m)) return null;
+    let best = -1;
+    H.time.forEach((t, i) => { const ms = Date.parse(t + ':00+04:00'); if (ms <= nowMs && nowMs - ms < 3600e3) best = i; });
+    if (best < 0) return null;
+    const d = windDir(H.wind_direction_10m[best], 'forecast'); if (!d) return null;
+    const sp = Number(H.wind_speed_10m && H.wind_speed_10m[best]), g = Number(H.wind_gusts_10m && H.wind_gusts_10m[best]);
+    return Object.assign(d, { at: H.time[best], speed: Number.isFinite(sp) ? Math.round(sp) : null, gust: Number.isFinite(g) ? Math.round(g) : null });
+  }
+  /** Re-pick the current hour from a saved forecast (offline). Returns null if the saved hours do not cover now. */
+  function savedCurrentWind(saved, nowMs) {
+    if (!saved || !saved.hours) return null;
+    return currentWind({ hourly: saved.hours }, nowMs);
+  }
+
+  /* ---------- v0.7: Forgotten Object Challenge scoring ----------
+   * objects: [{id, cat, x, y, r}] in percent of the scene (x of width, y of height); aspect = height/width.
+   * A tap hits the nearest unfound object within its radius (+ tolerance). Each object scores once. */
+  function challengeHit(objects, found, px, py, aspect, tol) {
+    const a = aspect || 0.75, t = tol == null ? 2.5 : tol; let best = null, bd = Infinity;
+    // nearest object overall: if that one is already found, the tap does nothing (no stealing a neighbour's point)
+    for (const o of objects) {
+      const dx = px - o.x, dy = (py - o.y) * a, d = Math.sqrt(dx * dx + dy * dy);
+      if (d <= o.r + t && d < bd) { bd = d; best = o; }
+    }
+    return best && !found.has(best.id) ? best : null;
+  }
+  function challengeScore(objects, foundIds) {
+    const f = new Set(foundIds || []), hi = id => (WEIGHT[id] || 0) >= 8;
+    const w = o => WEIGHT[o.cat] || 0, tw = objects.reduce((s, o) => s + w(o), 0);
+    const got = objects.filter(o => f.has(o.id)), missed = objects.filter(o => !f.has(o.id));
+    const fw = got.reduce((s, o) => s + w(o), 0);
+    return { total: objects.length, found: got.length, missed: missed.length,
+      pct: objects.length ? Math.round(got.length / objects.length * 100) : 0,
+      weightPct: tw ? Math.round(fw / tw * 100) : 0,
+      highMissed: missed.filter(o => hi(o.cat)).length, highTotal: objects.filter(o => hi(o.cat)).length,
+      missedIds: missed.map(o => o.id) };
+  }
+
+  /* ---------- v0.7: AI blind spot summary (all values from user actions) ---------- */
+  function aiSummary(ai) {
+    if (!ai || !ai.ran) return null;
+    const s = ai.suggestions || [];
+    const human = cleanCounts(ai.humanAdded || {});
+    const hiHuman = Object.keys(human).filter(k => (WEIGHT[k] || 0) >= 8).reduce((a, k) => a + human[k], 0);
+    return { suggested: s.length, accepted: s.filter(x => x.state === 'accepted').length, rejected: s.filter(x => x.state === 'rejected').length,
+      corrected: s.filter(x => x.state === 'corrected').length, humanAdded: totalItems(human), humanHigh: hiHuman,
+      blindChecked: (ai.blindChecked || []).length };
   }
 
   const STATUS_TEXT = {
@@ -184,7 +328,9 @@
       if (Number.isFinite(s) && (maxSpeed === null || s > maxSpeed)) maxSpeed = s;
     });
     if (maxGust === null) return null;
-    return { maxGust: Math.round(maxGust), maxSpeed: maxSpeed === null ? null : Math.round(maxSpeed), at };
+    // keep the hourly values so the current hour (and its direction) can be re-picked offline later
+    const hours = { time: H.time.slice(), wind_direction_10m: (H.wind_direction_10m || []).slice(), wind_speed_10m: (H.wind_speed_10m || []).slice(), wind_gusts_10m: (H.wind_gusts_10m || []).slice() };
+    return { maxGust: Math.round(maxGust), maxSpeed: maxSpeed === null ? null : Math.round(maxSpeed), at, current: currentWind(json, nowMs), hours };
   }
 
   /** Level for a gust value. There is no "safe" level. */
@@ -247,6 +393,8 @@
   const api = { CFG, cleanCounts, validateCounts, totalItems, chi, gauge, reduction, pctText, remaining, evaluate, STATUS_TEXT,
                 areaState, missingAreas, safetyHazards, evidenceSummary,
                 roundCoord, parseManualLocation, summariseWind, windLevel, isStale,
-                photoStats, aHash, hamming, photoWarnings, sceneWarning, csvCell, toCSV };
+                photoStats, aHash, hamming, photoWarnings, sceneWarning, csvCell, toCSV,
+                cleanFinds, setFind, findsCount, addCounts, finalCounts, extraSummary, inspectionLevel, stageState, extraReasons, eyesCompare,
+                cardinal, towardDeg, windDir, currentWind, savedCurrentWind, challengeHit, challengeScore, aiSummary, STAGES };
   if (typeof module !== 'undefined') module.exports = api; else root.DG = api;
 })(typeof window !== 'undefined' ? window : globalThis);

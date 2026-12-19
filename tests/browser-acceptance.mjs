@@ -27,7 +27,9 @@ async function naArea(id, reasonIndex = 0) {
 }
 async function tickAll() { for (const id of ['tent', 'cooking', 'perimeter']) await areaPhoto(id); await naArea('ground'); }
 const safetyNone = `document.querySelector('input[name=fire][value=none]').click(); document.querySelector('input[name=canister][value=none]').click();`;
-async function startFresh() { await click('#n-home'); await click('#btnStart'); }
+// v0.7: these tests cover the four-stop mission rules (the rules every saved pre-v0.7 mission keeps, and the base of the
+// Full Guardian Mission). The Full Guardian and Quick Check paths are tested in tests/guardian-browser.mjs.
+async function startFresh() { await click('#n-home'); await click('#btnStart'); await b.evaluate(`delete window.__dg.cur.mode; DGStages.renderAll();`); }
 
 try {
   await b.goto(URL);

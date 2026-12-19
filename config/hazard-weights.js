@@ -22,7 +22,7 @@
  * Single source of truth: used by the app (browser) and by the tests (Node).
  */
 const HAZARD_CONFIG = {
-  version: '0.3.1',
+  version: '0.4.0',
   updated: '2026-12-15',
   categories: [
     { id: 'bag',    en: 'Plastic bag / film',          ar: 'كيس بلاستيك',   weight: 10, hazard: true,
@@ -89,6 +89,19 @@ const HAZARD_CONFIG = {
   // Provisional wind levels for gusts (km/h). Loosely aligned to the Beaufort scale
   // (Beaufort 6 "strong breeze" starts near 39 km/h). NOT validated for litter movement.
   wind: { moderateGustKmh: 20, strongGustKmh: 40, staleAfterHours: 3 },
+  // Tal Moreeb (Liwa) forecast point. Corrected 19 Dec 2026 (was 23.00, 54.06, which is ~30 km east).
+  forecastPoint: { lat: 22.9805, lon: 53.7866, name: 'Tal Moreeb, Liwa (22.98 N, 53.79 E)' },
+  // v0.7 extra inspection stages. Light items move with wind; these are searched downwind.
+  fifthStop: { lookFor: ['bag', 'wrap', 'foam', 'bottle', 'cap', 'butt'],
+    skipReasons: ['Wind was calm today', 'Downwind is a road, fence or unsafe ground', 'Could not search safely (dark, terrain, traffic)', 'Already searched as part of another stop'] },
+  lastLift: { items: [
+      { id: 'mat', en: 'Picnic mat or rug' }, { id: 'chairs', en: 'Camping chairs' }, { id: 'cooler', en: 'Cooler box' },
+      { id: 'tent', en: 'Tent floor' }, { id: 'boxes', en: 'Equipment boxes' }],
+    lookFor: ['cap', 'wrap', 'butt', 'peg', 'bag', 'food'] },
+  // Categories the general-purpose AI model cannot detect (it only knows bottle, cup, wine glass and some foods).
+  aiBlindSpots: ['bag', 'rope', 'cap', 'wrap', 'foam', 'butt', 'peg', 'glass'],
+  eyesLookFor: ['bag', 'rope', 'glass', 'wrap', 'cap', 'bottle'],
+  eyesResolutions: ['picked', 'still', 'same'],
   // Provisional photo checks (advisory warnings only, never blocking).
   photo: { darkMean: 40, brightMean: 225, blurVariance: 60, sceneHashMaxDistance: 24 },
   location: { decimals: 2 } // about 1 km

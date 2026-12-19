@@ -51,8 +51,10 @@
       if (insp.fire === 'burning') return { mood: 'alert', key: 'fire', text: 'Safety first: the fire or coals are still hot. ' + CFG.safety.find(s => s.id === 'fire').advice };
       if (insp.canister === 'damaged') return { mood: 'alert', key: 'canister', text: 'Safety first: a damaged or leaking gas canister is still at the site. ' + CFG.safety.find(s => s.id === 'canister').advice };
     }
+    const tr = (k, en) => (ctx.T ? ctx.T(k) : en);
     // 2) Result of a finished inspection.
     if (ctx.view === 'check' && ctx.step === 4 && insp && insp.status) {
+      if (insp.status === 'complete' && insp.mode === 'quick') return { mood: 'happy', key: 'done-quick', text: tr('raml_quickDone', 'Quick Check done: nothing left recorded. Next time, try the Full Guardian Mission: the wind and the ground under your gear hide things.') };
       if (insp.status === 'complete') {
         return (insp.itemsBefore || 0) === 0
           ? { mood: 'proud', key: 'done-clean', text: 'You checked every area and found the camp clean. Leaving it that way matters just as much. Thank you, Desert Guardian.' }
@@ -67,6 +69,7 @@
       return { mood: 'think', key: 'incomplete', text: 'Some evidence is missing, so this can’t count as a finished mission. Start a new mission when you can add every photo.' };
     }
     // 3) Reaction to the last thing the user recorded.
+    if (ctx.view === 'check' && ctx.event && ctx.event.type === 'line' && ctx.event.textKey) return { mood: ctx.event.mood || 'think', key: ctx.event.key, text: tr(ctx.event.textKey, ctx.event.en || ctx.event.textKey) };
     if (ctx.view === 'check' && ctx.event && ctx.event.cat) {
       if (ctx.event.type === 'add' && ON_ADD[ctx.event.cat]) return { mood: 'think', key: 'add-' + ctx.event.cat, text: ON_ADD[ctx.event.cat] };
       if (ctx.event.type === 'cleared') return { mood: 'happy', key: 'cleared-' + ctx.event.cat, text: `No ${catName(ctx.event.cat)} left on the sand. Nice work.` };
@@ -75,6 +78,11 @@
     if (ctx.view === 'check' && ctx.step === 2 && insp) {
       if (ctx.activeArea && AREA_TIP[ctx.activeArea]) return { mood: 'think', key: 'area-' + ctx.activeArea, text: AREA_TIP[ctx.activeArea] };
       const miss = DGL.missingAreas(insp);
+      if (!miss.length && insp.mode === 'full') {
+        if (!DGL.stageState(insp, 'fifth')) return { mood: 'think', key: 'fifth-wait', text: tr('w_raml', 'Wait! We checked where you camped. But did we check where the wind might have taken your rubbish?') };
+        if (!DGL.stageState(insp, 'lift')) return { mood: 'think', key: 'lift', text: tr('lift_raml', 'You checked around your camp. Now let’s check what was underneath it.') };
+        return { mood: 'happy', key: 'stages-done', text: tr('raml_stagesDone', 'Every stop is checked, even the wind and the ground under your gear. Time for the final sweep.') };
+      }
       if (!miss.length) return { mood: 'happy', key: 'areas-done', text: 'All four areas checked. Time for the final sweep and the after photo.' };
       const next = miss[0];
       return { mood: 'happy', key: 'areas-left', text: `${miss.length} of ${CFG.areas.length} area${miss.length === 1 ? '' : 's'} left. Next stop: ${next.mission}, the ${next.en.toLowerCase()}.` };

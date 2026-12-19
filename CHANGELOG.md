@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0 (19 Dec 2026): Full Guardian Mission
+No hazard weight changed. Config 0.4.0 adds the forecast point and the lists for the new stages. Service worker cache desertguard-v8.
+- Forecast fix: Tal Moreeb (22.98 N, 53.79 E), adds hourly `wind_direction_10m`, picks the current hour (UAE time), shows wind FROM and TOWARD; saved hours let it re-pick offline.
+- New: Forgotten Object Challenge (js/challenge.js, js/art2.js), fifth downwind stop and Last Lift (js/stages.js), AI Blind Spot Mode, Wildlife Hazard View and Second Pair of Eyes (js/stages2.js), English/Arabic strings (js/i18n.js).
+- Rules (js/logic.js): later finds kept apart from the baseline (setFind replaces, never adds), finalCounts, inspection level quick/full/standard, stage rules, eyes comparison (never added), wind helpers, challenge scoring, AI summary.
+- Quick Check never earns the Legacy Card or badges. New badges: Wind watcher, Second pair of eyes.
+- Record, record image and CSV show the level, baseline vs found later, stages, second check and AI counts.
+- Fixed: Arabic right-to-left caused sideways scrolling (skip link and step line).
+- Tests: 15 new unit tests, 28 new browser tests, 3 new Arabic layout checks.
+
 ## 0.6.0 (19 Dec 2026)
 - **Camera line-up guide for the after photo** (from the 15 Dec user test: the after photo didn't match the before photo's angle). A live camera view with the before photo faintly on top and a strength slider. Only the camera picture is saved, and it goes through the same photo checks. Falls back to the normal photo button if the camera is refused or not available. The camera stops as soon as the guide closes.
 - README: "How to try it" and "Changes since Milestone 3".

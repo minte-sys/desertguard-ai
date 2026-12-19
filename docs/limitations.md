@@ -53,3 +53,13 @@ Written to be read by judges. Every point is a known gap, not a hidden one.
 - **Not yet checked:** real phones (especially iOS Safari and its share sheet), bright-sunlight readability, screen readers, the full WCAG 2.2 AA checklist. Contrast ratios were calculated; layout and touch sizes were checked automatically in Chrome only.
 - The service worker cache name changed (`desertguard-v4`): phones that opened the old version need one visit with signal to update.
 - **Camera line-up guide (v0.6):** tested only with a simulated camera in headless Chrome, not yet on a real phone. Some browsers or in-app browsers may refuse camera access; the normal photo button is the fallback. The preview is cropped to fit the screen, so the saved photo can show a little more around the edges than the preview.
+
+## Added with v0.7 (19 Dec 2026)
+- **Downwind stop:** the shaded area is a suggestion based on one forecast point (Tal Moreeb) or the direction the user picks. It is not a prediction of where rubbish landed, and the forecast can be wrong locally (dunes change the wind). The live forecast could not be reached from the build sandbox, so it is only tested with saved and manual directions.
+- **Forecast for my location** sends a location rounded to about 1 km to Open-Meteo, only after the user taps it. Not tested on a real phone.
+- **AI Blind Spot Mode:** the real model could not be downloaded in the test environment. Accept/reject/correct was tested with a clearly labelled test stub, not real detections. No accuracy figure is claimed.
+- **Wildlife Hazard View** colours come from the provisional weights. They are not how a camel sees and not a validated risk map. Markers are placed by the user.
+- **Second Pair of Eyes** relies on the first person not looking. The app hides the answers but cannot stop anyone peeking.
+- **Forgotten Object Challenge** scenes are drawings of similar difficulty, so round 1 vs round 2 is a practice comparison, not a learning measurement.
+- **Arabic** text for the new features has not been checked by a native speaker. Older screens (the four stops, counts, results text) are still mostly English.
+- None of the v0.7 features have been tried by real users yet, or at a real camp.

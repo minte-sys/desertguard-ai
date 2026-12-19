@@ -7,16 +7,37 @@ Before a group leaves a desert camp, DesertGuard walks them through a short chec
 Tatweer Hackathon Edition 2 · Track 1: Environment · solo builder · Al Dhafra, UAE
 
 - **Try it:** https://minte-sys.github.io/desertguard-ai/ (works on a phone; data stays on the device)
-- **Status (19 Dec 2026, v0.6):** working prototype. 37 unit tests, 59 browser tests and 7 layout checks passed on 19 Dec. **Tested by 2 real people on 15 Dec at simulated campsites: see [docs/user-testing-15dec.md](docs/user-testing-15dec.md).** Not yet tested at a real desert camp, with the real AI model or with the live forecast.
+- **Status (19 Dec 2026, v0.7):** working prototype. 52 unit tests, 87 browser tests (59 + 28 new) and 10 layout checks passed on 19 Dec. **Tested by 2 real people on 15 Dec at simulated campsites: see [docs/user-testing-15dec.md](docs/user-testing-15dec.md).** Not yet tested at a real desert camp, with the real AI model or with the live forecast.
 - **Design:** "Leave only footprints." A family walks a four-stop *Desert Guardian mission* around their camp with **Raml**, an original camel companion, and finishes with a **Desert Legacy Card**. Design system: [docs/design-system.md](docs/design-system.md). Screenshots: [docs/screenshots/](docs/screenshots/).
 
 
-## How to try it (about 3 minutes)
+## How to try it (judges: about 5 minutes)
+**Fast tour of the new v0.7 features:**
+- On the home screen tap **Can you spot what others miss?** An 8-second game: tap the rubbish hidden in a desert scene, see what you missed and why it matters, learn a better way to search, and play round 2. It is practice only and never counts as cleanup impact.
+- Tap **Begin your desert mission** and keep **Full Guardian Mission** selected (or try **Quick Check** to see that it skips the stops and gives no Legacy Card).
+- After the before photo, try **Find objects with AI (beta)**, then the **"What AI may have missed"** checklist. Tap your before photo in **Wildlife Hazard View** to mark rubbish (red = highest hazard) and tap a marker to see why it matters.
+- Finish the four stops (for a demo, "not applicable" with a reason is fine). Raml interrupts: **"Wait! … did we check where the wind might have taken your rubbish?"** The map zooms out to a downwind search area. Pick the wind direction if there's no forecast, then search or skip with a reason. Then **The Last Lift**: lift each packed item to check underneath.
+- In the final sweep, try **Second Pair of Eyes**: hand the phone to someone else; your answers are hidden while they count. Differences have to be decided before you can finish.
+- Tap **العربية** in the header to see the new features in Arabic, right to left.
+
+**The basic mission:**
 1. Open https://minte-sys.github.io/desertguard-ai/ on a phone. Read Raml's short briefing, or skip it.
 2. Tap **Begin your desert mission** and take a **before photo** of a spot with a few everyday items (for example a bottle, a cap and a bag). Count them with the + buttons.
 3. Clear the **four stops** on the mission map. Each stop needs a photo, or "not applicable" with a reason.
 4. Pick up some of the items. Take the **after photo**: tap **Line up with the camera guide** to see your before photo faintly over the camera. Lower the counts and answer the two safety questions.
 5. See the result. If you leave something behind, you get "cleanup not finished" and Raml tells you what to pick up first. If you clear everything, you get the Desert Legacy Card.
+
+## New in v0.7 (19 Dec): the Full Guardian Mission
+Added on top of v0.6 without changing the hazard weights or the evidence rules. Every new number comes from what the user tapped.
+- **Forgotten Object Challenge:** 8-second spot-the-rubbish game on 3 original desert scenes (SVG, swappable for real photos). Results show items found, % of hazard weight found and high-priority misses, then a search strategy and round 2. Keyboard and untimed play. Never saved and never counted as impact.
+- **The invisible fifth stop:** after the four stops, a downwind search. Uses the Open-Meteo hourly `wind_direction_10m` for Tal Moreeb (22.98 N, 53.79 E) at the current hour, shows where wind comes FROM and where light rubbish goes TOWARD, with a compass, arrow and moving sand on the map. Manual direction picker and "I can't tell"; old saved forecasts are marked as possibly out of date; optional forecast for your own rounded location after you ask for it. Safety note: stay within sight of camp, never walk onto roads or unsafe ground. It is a suggested search area, not a prediction. Search it, or skip with a reason.
+- **The Last Lift:** check under the mat, chairs, cooler, tent floor and boxes (or mark "not used"), with undo.
+- **Found later, never double counted:** items found at these stages are recorded separately ("picked up" or "still there"). The CHI reduction uses only the first count, so later finds never inflate it. Anything still there keeps the result at "cleanup not finished".
+- **AI Blind Spot Mode:** A. accept, reject or correct each AI suggestion (it raises a count to at least that number, never adds twice). B. a checklist of what the model can't see (bags, rope, caps, wrappers, foam, filters, pegs, glass) with "I found more". Works the same when the model fails or is declined. The record counts suggested, accepted, rejected, corrected and human-added. No accuracy claims.
+- **Wildlife Hazard View:** tap the before photo to place markers (move, change, delete, undo; stored as 0-1 coordinates), coloured red/amber/yellow by hazard weight, "why it matters" for each, an accessible list, a before/after slider and item-based vs hazard-weighted progress. A count can never drop below its markers. Not a model of how camels see.
+- **Second Pair of Eyes:** a second person counts while the first person's answers are hidden. The two are compared, never added; every difference must be decided ("picked it up now", "still there", "same item / not rubbish"). Solo option for people camping alone. The record says single-person or checked by a second person.
+- **Quick Check vs Full Guardian Mission:** a Quick Check (photos, counts, safety) gives a "Quick Check record" only: no Legacy Card, no badges. Missions saved before v0.7 keep their four-stop rules.
+- **Arabic and right-to-left** for all the new features (header button; not yet checked by a native speaker). New badges: Wind watcher, Second pair of eyes. CSV export has the new columns.
 
 ## Changes since Milestone 3 (15 Dec)
 What the 15 Dec test showed me ([record](docs/user-testing-15dec.md)), and what I changed:
@@ -117,11 +138,11 @@ python3 -m http.server 8000     # then open http://localhost:8000
 Deploy: push to GitHub → Settings → Pages → Branch `main`, folder `/ (root)`. Keep the `.nojekyll` file and the `fonts/` folder. After an update, phones that already have the app pick up the new version on their next visit with signal (the service worker cache name changes to `desertguard-v7`); reload once if an old screen still shows. The app must be served over HTTPS (GitHub Pages does this) for the offline mode and location to work.
 
 ## 14. Testing
-Run on 15 Dec 2026 (Node 22, headless Chrome 158):
-- `node --test tests/logic.test.js` → 24 passed, 0 failed.
-- `node --test tests/raml.test.js` → 13 passed, 0 failed.
-- `node tests/browser-acceptance.mjs` (starts its own server on port 8765) → 59 passed, 0 failed, 0 not run.
-- `node tests/screenshots.mjs` (port 8766) → 7 passed (no overflow at 320/375/390/768/1280 px, touch targets ≥ 44 px, no JS errors) and writes `docs/screenshots/`.
+Run on 19 Dec 2026 (Node 22, headless Chrome):
+- `node --test tests/logic.test.js tests/raml.test.js tests/guardian.test.js` → 52 passed, 0 failed (24 + 13 + 15 new).
+- `node tests/browser-acceptance.mjs` (port 8765) → 59 passed, 0 failed. These cover the four-stop rules.
+- `node tests/guardian-browser.mjs` (port 8767) → 28 passed, 0 failed: challenge, mission choice, fifth stop, Last Lift, found-later counts, AI blind spots, hazard view, second pair of eyes, record and CSV, Arabic.
+- `node tests/screenshots.mjs` (port 8766) → 10 passed (no overflow at 320/375/390/768/1280 px in English and at 320/390/1280 px in Arabic, touch targets ≥ 44 px, no JS errors) and writes `docs/screenshots/`.
 - User test 15 Dec (simulated campsites, real iPhone): [docs/user-testing-15dec.md](docs/user-testing-15dec.md).
 - Not tested: real AI accuracy, live forecast, a real desert camp. Details: [docs/testing.md](docs/testing.md).
 
